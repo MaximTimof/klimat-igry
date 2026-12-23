@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Тренажёр: Классификация климата Кёппена-Гейгера</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: linear-gradient(135deg, #134e5e 0%, #71b280 100%);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    color: #1a1a2e;
+    -webkit-text-size-adjust: 100%;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .container {
+    background: #fff;
+    border-radius: 20px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    width: 100%;
+    max-width: 720px;
+    padding: 32px;
+  }
+  h1 { font-size: 1.5rem; text-align: center; color: #134e5e; margin-bottom: 4px; }
+  .subtitle { text-align: center; font-size: 0.85rem; color: #6b7280; margin-bottom: 24px; }
+
+  .progress-wrap { background: #e5e7eb; border-radius: 10px; height: 10px; overflow: hidden; margin-bottom: 8px; }
+  .progress-bar { height: 100%; background: linear-gradient(90deg, #134e5e, #71b280); width: 0%; transition: width 0.3s; border-radius: 10px; }
+  .stats { display: flex; justify-content: space-between; font-size: 0.8rem; color: #6b7280; margin-bottom: 20px; font-weight: 600; }
+  .stats .correct { color: #059669; }
+
+  .question-card {
+    background: #f8fafc;
+    border: 2px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 24px;
+    text-align: center;
+    margin-bottom: 20px;
+  }
+  .question-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; color: #94a3b8; font-weight: 700; margin-bottom: 10px; }
+  .question-text { font-size: 1.6rem; font-weight: 800; color: #134e5e; line-height: 1.4; letter-spacing: 1px; }
+  .question-text .hint { display: block; font-size: 0.85rem; font-weight: 500; color: #64748b; margin-top: 8px; letter-spacing: 0; }
+
+  .answers { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 18px; }
+  .answer-btn {
+    padding: 16px 10px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    border: 2px solid #cbd5e1;
+    border-radius: 14px;
+    background: #fff;
+    color: #134e5e;
+    cursor: pointer;
+    transition: all 0.15s;
+    line-height: 1.3;
+    min-height: 64px;
+    font-family: inherit;
+  }
+  .answer-btn:hover:not(:disabled) { border-color: #134e5e; background: #eff6ff; transform: translateY(-2px); box-shadow: 0 6px 14px rgba(19,78,94,0.2); }
+  .answer-btn:active:not(:disabled) { transform: scale(.98); }
+  .answer-btn:disabled { cursor: default; opacity: 0.9; }
+  .answer-btn.correct { background: #d1fae5; border-color: #059669; color: #065f46; }
+  .answer-btn.wrong { background: #fee2e2; border-color: #dc2626; color: #991b1b; }
+
+  .feedback { min-height: 44px; text-align: center; font-size: 0.95rem; font-weight: 600; margin-bottom: 14px; padding: 0 8px; }
+  .feedback.ok { color: #059669; }
+  .feedback.err { color: #dc2626; }
+  .feedback .explain { display: block; font-weight: 500; color: #475569; font-size: 0.82rem; margin-top: 4px; }
+
+  .next-btn {
+    width: 100%;
+    padding: 14px;
+    font-size: 1rem;
+    font-weight: 700;
+    color: #fff;
+    background: linear-gradient(90deg, #134e5e, #71b280);
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .next-btn:hover { opacity: 0.92; }
+  .next-btn:active:not(:disabled) { transform: scale(.99); }
+  .next-btn:disabled { background: #cbd5e1; cursor: not-allowed; }
+
+  .finish-screen { text-align: center; padding: 30px 10px; }
+  .finish-screen .icon { font-size: 4rem; margin-bottom: 12px; }
+  .finish-screen h2 { font-size: 1.6rem; color: #059669; margin-bottom: 12px; }
+  .finish-screen .score-big {
+    font-size: 3rem;
+    font-weight: 900;
+    background: linear-gradient(90deg, #134e5e, #71b280);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 8px;
+  }
+  .finish-screen p { color: #475569; margin-bottom: 20px; }
+  .restart-btn {
+    padding: 14px 32px;
+    font-size: 1rem;
+    font-weight: 700;
+    color: #fff;
+    background: linear-gradient(90deg, #059669, #10b981);
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .restart-btn:hover { opacity: 0.92; }
+  .restart-btn:active { transform: scale(.98); }
+
+  .hidden { display: none !important; }
+
+  /* Адаптив под узкие экраны (телефоны) */
+  @media (max-width: 520px) {
+    body { padding: 12px; }
+    .container { padding: 18px 14px; border-radius: 16px; }
+    h1 { font-size: 1.2rem; }
+    .subtitle { font-size: 0.8rem; margin-bottom: 16px; }
+    .question-card { padding: 18px 12px; margin-bottom: 14px; }
+    .question-text { font-size: 1.35rem; }
+    .question-text .hint { font-size: 0.8rem; }
+    .answers { grid-template-columns: 1fr; gap: 8px; margin-bottom: 12px; }
+    .answer-btn { padding: 14px 10px; font-size: 0.9rem; min-height: 56px; }
+    .feedback { font-size: 0.9rem; margin-bottom: 10px; }
+    .next-btn { padding: 13px; font-size: 0.95rem; }
+    .finish-screen { padding: 20px 6px; }
+    .finish-screen .icon { font-size: 3rem; }
+    .finish-screen h2 { font-size: 1.3rem; }
+    .finish-screen .score-big { font-size: 2.4rem; }
+    .restart-btn { padding: 12px 24px; font-size: 0.95rem; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- ЭКРАН ВИКТОРИНЫ -->
+  <div id="quiz-area">
+    <h1>Климаты Кёппена-Гейгера</h1>
+    <div class="subtitle">Код → расшифровка · 31 подтип</div>
+
+    <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+    <div class="stats">
+      <div>Вопрос <span id="qNum">1</span> / <span id="qTotal">0</span></div>
+      <div><span class="correct">✓ <span id="correctCount">0</span></span></div>
+    </div>
+
+    <div class="question-card">
+      <div class="question-label">КОД → РАСШИФРОВКА</div>
+      <div class="question-text" id="questionText">—</div>
+    </div>
+
+    <div class="answers" id="answers"></div>
+    <div class="feedback" id="feedback"></div>
+    <button class="next-btn" id="nextBtn" disabled>Следующий вопрос →</button>
+  </div>
+
+  <!-- ФИНАЛЬНЫЙ ЭКРАН -->
+  <div id="finish-area" class="finish-screen hidden">
+    <div class="icon">🏁</div>
+    <h2>Легкий тренажёр завершён!</h2>
+    <div class="score-big" id="finalScore">0 / 31</div>
+    <p id="finalPercent">0% правильных ответов</p>
+    <button class="restart-btn" onclick="startQuiz()">Пройти заново ↻</button>
+  </div>
+
+</div>
+
+<script>
+/* ============================================================
+   БАЗА ДАННЫХ: 31 подтип Кёппена-Гейгера
+   ============================================================ */
+const CLIMATES = [
+  // A — Тропический (4)
+  { code: "Af",  zone: "A", desc: "Тропический дождевой лес" },
+  { code: "Am",  zone: "A", desc: "Тропический муссонный" },
+  { code: "Aw",  zone: "A", desc: "Тропическая саванна с сухой зимой" },
+  { code: "As",  zone: "A", desc: "Тропическая саванна с сухим летом" },
+
+  // B — Аридный (4)
+  { code: "BWh", zone: "B", desc: "Жаркая пустыня" },
+  { code: "BWk", zone: "B", desc: "Холодная пустыня" },
+  { code: "BSh", zone: "B", desc: "Жаркая степь" },
+  { code: "BSk", zone: "B", desc: "Холодная степь" },
+
+  // C — Умеренный (9)
+  { code: "Csa", zone: "C", desc: "Средиземноморский с жарким летом" },
+  { code: "Csb", zone: "C", desc: "Средиземноморский с тёплым летом" },
+  { code: "Csc", zone: "C", desc: "Средиземноморский с прохладным летом" },
+  { code: "Cwa", zone: "C", desc: "С сухой зимой и жарким летом" },
+  { code: "Cwb", zone: "C", desc: "С сухой зимой и тёплым летом" },
+  { code: "Cwc", zone: "C", desc: "С сухой зимой и прохладным летом" },
+  { code: "Cfa", zone: "C", desc: "Влажный субтропический" },
+  { code: "Cfb", zone: "C", desc: "Морской с тёплым летом" },
+  { code: "Cfc", zone: "C", desc: "Морской с прохладным летом" },
+
+  // D — Холодный / континентальный (12)
+  { code: "Dsa", zone: "D", desc: "С сухим летом и жарким летом" },
+  { code: "Dsb", zone: "D", desc: "С сухим летом и тёплым летом" },
+  { code: "Dsc", zone: "D", desc: "С сухим летом и прохладным летом" },
+  { code: "Dsd", zone: "D", desc: "С сухим летом и очень холодной зимой" },
+  { code: "Dwa", zone: "D", desc: "С сухой зимой и жарким летом" },
+  { code: "Dwb", zone: "D", desc: "С сухой зимой и тёплым летом" },
+  { code: "Dwc", zone: "D", desc: "С сухой зимой и прохладным летом" },
+  { code: "Dwd", zone: "D", desc: "С сухой зимой и очень холодной зимой" },
+  { code: "Dfa", zone: "D", desc: "Влажный с жарким летом" },
+  { code: "Dfb", zone: "D", desc: "Влажный с тёплым летом" },
+  { code: "Dfc", zone: "D", desc: "Влажный с прохладным летом" },
+  { code: "Dfd", zone: "D", desc: "Влажный с очень холодной зимой" },
+
+  // E — Полярный (2)
+  { code: "ET",  zone: "E", desc: "Тундра" },
+  { code: "EF",  zone: "E", desc: "Ледник (вечный мороз)" }
+];
+
+/* ============================================================
+   СОСТОЯНИЕ
+   ============================================================ */
+let questions = [];
+let currentIndex = 0;
+let correctCount = 0;
+let answered = false;
+
+/* ============================================================
+   УТИЛИТЫ
+   ============================================================ */
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function pickUnique(pool, count, excludeValue, getter) {
+  const result = [];
+  const used = new Set([excludeValue]);
+  const shuffled = shuffle(pool);
+  for (const item of shuffled) {
+    if (result.length >= count) break;
+    const val = getter(item);
+    if (used.has(val)) continue;
+    used.add(val);
+    result.push(val);
+  }
+  return result;
+}
+
+/* ============================================================
+   ПОСТРОЕНИЕ ВОПРОСОВ
+   ============================================================ */
+function buildQuestions() {
+  const qs = CLIMATES.map(c => {
+    const wrongPool = CLIMATES.filter(x => x.zone !== c.zone);
+    const wrongs = pickUnique(wrongPool, 3, c.desc, x => x.desc);
+    return {
+      questionText: c.code,
+      correctAnswer: c.desc,
+      options: shuffle([c.desc, ...wrongs]),
+      climate: c
+    };
+  });
+  return shuffle(qs);
+}
+
+/* ============================================================
+   ЗАПУСК
+   ============================================================ */
+function startQuiz() {
+  questions = buildQuestions();
+  currentIndex = 0;
+  correctCount = 0;
+  answered = false;
+
+  document.getElementById('finish-area').classList.add('hidden');
+  document.getElementById('quiz-area').classList.remove('hidden');
+  document.getElementById('qTotal').textContent = questions.length;
+
+  updateStats();
+  renderQuestion();
+}
+
+/* ============================================================
+   СТАТИСТИКА
+   ============================================================ */
+function updateStats() {
+  document.getElementById('qNum').textContent = Math.min(currentIndex + 1, questions.length);
+  document.getElementById('correctCount').textContent = correctCount;
+  const pct = (currentIndex / questions.length) * 100;
+  document.getElementById('progressBar').style.width = pct + '%';
+}
+
+/* ============================================================
+   ОТРИСОВКА ВОПРОСА
+   ============================================================ */
+function renderQuestion() {
+  answered = false;
+  const q = questions[currentIndex];
+
+  document.getElementById('questionText').innerHTML =
+    q.questionText + `<span class="hint">Выберите правильное описание климата</span>`;
+
+  document.getElementById('feedback').textContent = '';
+  document.getElementById('feedback').className = 'feedback';
+  document.getElementById('nextBtn').disabled = true;
+  document.getElementById('nextBtn').textContent =
+    currentIndex === questions.length - 1 ? 'Показать результат →' : 'Следующий вопрос →';
+
+  const answersDiv = document.getElementById('answers');
+  answersDiv.innerHTML = '';
+  q.options.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.className = 'answer-btn';
+    btn.textContent = opt;
+    btn.dataset.value = opt;
+    btn.addEventListener('click', () => handleAnswer(opt, btn));
+    answersDiv.appendChild(btn);
+  });
+
+  updateStats();
+}
+
+/* ============================================================
+   ОБРАБОТКА ОТВЕТА
+   ============================================================ */
+function handleAnswer(selected, btn) {
+  if (answered) return;
+  answered = true;
+
+  const q = questions[currentIndex];
+  const isCorrect = selected === q.correctAnswer;
+
+  const buttons = document.querySelectorAll('.answer-btn');
+  buttons.forEach(b => {
+    b.disabled = true;
+    if (b.dataset.value === q.correctAnswer) b.classList.add('correct');
+    else if (b === btn) b.classList.add('wrong');
+  });
+
+  const fb = document.getElementById('feedback');
+  if (isCorrect) {
+    correctCount++;
+    fb.className = 'feedback ok';
+    fb.innerHTML = `✓ Верно!<span class="explain">${q.climate.code} — ${q.climate.desc}</span>`;
+  } else {
+    fb.className = 'feedback err';
+    fb.innerHTML = `✗ Неверно. Правильный ответ: <b>${q.correctAnswer}</b>`;
+  }
+
+  updateStats();
+  document.getElementById('nextBtn').disabled = false;
+}
+
+/* ============================================================
+   ПЕРЕХОД К СЛЕДУЮЩЕМУ ВОПРОСУ
+   ============================================================ */
+document.getElementById('nextBtn').addEventListener('click', () => {
+  currentIndex++;
+  if (currentIndex >= questions.length) {
+    showFinish();
+  } else {
+    renderQuestion();
+  }
+});
+
+/* ============================================================
+   ФИНАЛЬНЫЙ ЭКРАН
+   ============================================================ */
+function showFinish() {
+  document.getElementById('quiz-area').classList.add('hidden');
+  const total = questions.length;
+  const pct = Math.round((correctCount / total) * 100);
+
+  document.getElementById('finish-area').classList.remove('hidden');
+  document.getElementById('finalScore').textContent = `${correctCount} / ${total}`;
+  document.getElementById('finalPercent').textContent = `${pct}% правильных ответов`;
+}
+
+startQuiz();
+</script>
+</body>
+</html>

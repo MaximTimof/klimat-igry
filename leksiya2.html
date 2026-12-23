@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Блиц: Климатическая информация и банки данных</title>
+<style>
+  :root{--bg:#0a1a2b;--card:#102a44;--accent:#2e9cca;--accent2:#f2b134;--ok:#2ecc71;--bad:#e74c3c;--text:#eaf4ff;--muted:#9fb8d4;}
+  *{box-sizing:border-box;}
+  body{
+    margin:0;min-height:100vh;font-family:'Segoe UI',Roboto,Arial,sans-serif;
+    background:radial-gradient(circle at 20% 10%,#16395f 0%,var(--bg) 65%);
+    color:var(--text);display:flex;align-items:center;justify-content:center;padding:16px;
+    -webkit-text-size-adjust:100%;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+  }
+  .wrap{width:100%;max-width:800px;}
+  .card{background:linear-gradient(180deg,#15355a,#0e2238);border:1px solid #24486f;border-radius:18px;padding:24px 22px;box-shadow:0 18px 50px rgba(0,0,0,.5);}
+  h1{font-size:1.4rem;margin:0 0 6px;line-height:1.25;}
+  .sub{color:var(--muted);font-size:.92rem;margin-bottom:14px;line-height:1.45;}
+  .badge{display:inline-block;background:#1d3d63;color:var(--accent2);font-size:.72rem;padding:3px 9px;border-radius:99px;margin-bottom:8px;letter-spacing:.03em;}
+  .bar{height:8px;background:#0a1a2e;border-radius:99px;overflow:hidden;margin-bottom:12px;}
+  .bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),#5fd0f5);transition:width .3s;}
+  .meta{display:flex;justify-content:space-between;font-size:.86rem;color:var(--muted);margin-bottom:12px;flex-wrap:wrap;gap:8px;}
+  .meta b{color:var(--text);}
+  .timer{font-size:1.3rem;font-weight:800;color:var(--accent2);}
+  .timer.warn{color:var(--bad);animation:pulse .45s infinite alternate;}
+  @keyframes pulse{from{opacity:1;}to{opacity:.4;}}
+  .combo{color:var(--accent2);font-weight:700;}
+  .q{font-size:1.06rem;font-weight:600;margin-bottom:14px;line-height:1.45;}
+  .opts{display:grid;gap:9px;}
+  button.opt{text-align:left;padding:12px 15px;border-radius:11px;cursor:pointer;background:#0d2340;color:var(--text);border:1px solid #2b527c;font-size:.96rem;transition:.15s;font-family:inherit;line-height:1.4;}
+  button.opt:hover:not(:disabled){background:#16375c;border-color:var(--accent);transform:translateX(2px);}
+  button.opt:active:not(:disabled){transform:scale(.99);}
+  button.opt:disabled{cursor:default;opacity:.88;}
+  button.opt.correct{background:rgba(46,204,113,.18);border-color:var(--ok);}
+  button.opt.wrong{background:rgba(231,76,60,.18);border-color:var(--bad);}
+  .feedback{margin-top:14px;padding:12px 14px;border-radius:11px;font-size:.9rem;line-height:1.5;display:none;}
+  .feedback.show{display:block;}
+  .feedback.good{background:rgba(46,204,113,.12);border-left:4px solid var(--ok);}
+  .feedback.bad{background:rgba(231,76,60,.12);border-left:4px solid var(--bad);}
+  .nav{margin-top:16px;display:flex;justify-content:flex-end;}
+  button.main{padding:11px 24px;border-radius:11px;border:none;cursor:pointer;font-size:.96rem;font-weight:600;background:linear-gradient(135deg,var(--accent),#1f7fb0);color:#fff;font-family:inherit;transition:.15s;}
+  button.main:hover{filter:brightness(1.12);}
+  button.main:active:not(:disabled){transform:scale(.98);}
+  button.main:disabled{opacity:.4;cursor:not-allowed;}
+  .start-btn{width:100%;margin-top:10px;padding:14px;font-size:1.05rem;}
+  .score{font-size:1.5rem;font-weight:800;color:var(--accent2);margin:8px 0 4px;text-align:center;}
+  .rank{font-size:1.2rem;font-weight:700;color:#bfe4ff;text-align:center;margin-bottom:8px;}
+  .final{text-align:center;}
+
+  /* Адаптив под узкие экраны (телефоны) */
+  @media (max-width:520px){
+    body{padding:12px;}
+    .card{padding:18px 14px;}
+    h1{font-size:1.2rem;}
+    .sub{font-size:.86rem;}
+    .q{font-size:1rem;}
+    button.opt{font-size:.93rem;padding:12px 13px;}
+    button.main{padding:11px 18px;font-size:.93rem;}
+    .nav{justify-content:stretch;}
+    .nav button.main{width:100%;}
+    .meta{font-size:.8rem;}
+    .timer{font-size:1.15rem;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap"><div class="card" id="app"></div></div>
+<script>
+const QUESTIONS=[
+{q:"Кому принадлежит высказывание «Знать – значит измерить», приведённое в лекции?",opts:["Иоганну Кеплеру","Аристотелю","Галилео Галилею","Л.С. Бергу"],correct:0,explain:"Иоганн Кеплер: «Знать – значит измерить»."},
+{q:"Что такое временное разрешение климатического ряда?",opts:["Способ обобщения за период: срочное, суточное, декадное, месячное, годовое","Количество данных наблюдений","Интервал между характеристиками","Характеристика, по которой формируется ряд"],correct:0,explain:"Временное разрешение — способ обобщения за период."},
+{q:"Что такое интервал дискретности климатического ряда?",opts:["Интервал времени между вычисляемыми климатическими характеристиками","Количество данных наблюдений","Способ обобщения за период","Дата перехода через значение"],correct:0,explain:"Интервал дискретности — от нуля для среднегодовых до года для срочных."},
+{q:"Что такое длина реализации климатического ряда?",opts:["Количество данных наблюдений для получения климатической характеристики внутри года","Интервал между характеристиками","Способ обобщения","Число дней в году"],correct:0,explain:"До 2920 срочных значений при расчёте среднегодовой температуры."},
+{q:"Какой способ многолетнего обобщения применяется, если данные имеют большие погрешности (визуальные наблюдения)?",opts:["Определение только среднего и предельных значений","Расчёт всех параметров распределения вероятностей","Определение среднего и повторяемости в градациях","Построение карт изолиний"],correct:0,explain:"При больших погрешностях — только среднее и предельные значения."},
+{q:"Какой способ многолетнего обобщения применяется для величин, определяемых с высокой точностью и имеющих большое практическое значение (температура, осадки)?",opts:["Расчёт всех параметров распределения вероятностей и расчётных характеристик редкой повторяемости","Определение только среднего и предельных значений","Определение среднего и повторяемости в градациях","Пространственное осреднение"],correct:0,explain:"Для высокоточных величин — все параметры распределения."},
+{q:"Когда выполняется пространственное осреднение климатических данных?",opts:["Если изменения по территории небольшие и соизмеримы с погрешностью определения характеристик","Если изменения по пространству существенны и зависят от координат","Если закономерности от координат отсутствуют","Всегда"],correct:0,explain:"Пространственное осреднение — при небольших изменениях."},
+{q:"Когда строятся карты изолиний или пространственные модели от географических координат?",opts:["Если изменения по пространству существенны и зависят от широты, долготы, высоты местности","Если изменения небольшие","Если закономерности от координат отсутствуют","Только для визуальных наблюдений"],correct:0,explain:"Карты изолиний — при существенных изменениях от координат."},
+{q:"Когда строятся модели от азональных факторов (озёра, водохранилища, лес, рельеф, город как «остров тепла»)?",opts:["Если закономерности от координат отсутствуют, а изменения по пространству существенны","Если изменения небольшие","Если изменения зависят от широты","Только для температуры воздуха"],correct:0,explain:"Модели от азональных факторов — при отсутствии закономерностей от координат."},
+{q:"Какая базовая технология получения оперативной информации названа во ВТОРОЙ ЛЕКЦИИ?",opts:["Метеорологическая телекоммуникационная система (MTS)","GHCN","CDIAC","ESS-DIVE"],correct:0,explain:"MTS, ГИС-МЕТЕО, UniMas."},
+{q:"Что такое таблица ТМ-1?",opts:["Все метеовеличины за месяц","Температура почвы","Солнечная радиация","Данные самописцев"],correct:0,explain:"ТМ-1 — все метеовеличины за месяц."},
+{q:"Что такое таблица ТМ-3?",opts:["Температура почвы","Все метеовеличины за месяц","Солнечная радиация","Осадки"],correct:0,explain:"ТМ-3 — температура почвы."},
+{q:"Что такое таблицы ТМ-11 и ТМ-12?",opts:["Солнечная радиация","Температура почвы","Все метеовеличины за месяц","Давление"],correct:0,explain:"ТМ-11 и ТМ-12 — солнечная радиация."},
+{q:"В какие годы в бывшем СССР был разработан проект комплексной автоматизации Гидрометслужбы?",opts:["1963–1974","1954–1960","1975–1985","1990–2000"],correct:0,explain:"Проект автоматизации — 1963–1974 гг."},
+{q:"Какая организация названа Мировым центром данных в лекции?",opts:["ВНИИГМИ-МЦД","CDIAC","GHCN","ESS-DIVE"],correct:0,explain:"ВНИИГМИ-МЦД — Мировой центр данных."},
+{q:"Какой банк данных ВНИИГМИ-МЦД назван во ВТОРОЙ ЛЕКЦИИ?",opts:["«Приземная метеорология и климат»","«Климат России»","«Архив GHCN»","«Данные CDIAC»"],correct:0,explain:"Среди банков данных — «Приземная метеорология и климат»."},
+{q:"Сколько станций содержит архив «Средняя месячная температура воздуха на станциях России»?",opts:["518 станций","223 станции","476 станций","12 станций"],correct:0,explain:"Архив содержит данные 518 станций."},
+{q:"Сколько частей включает новая версия справочника «Климат России»?",opts:["15 частей","10 частей","20 частей","5 частей"],correct:0,explain:"Справочник состоит из 15 частей."},
+{q:"За какой период рекомендованы климатические нормы ВМО в справочнике «Климат России»?",opts:["За тридцатилетние периоды","За 10 лет","За 50 лет","За 100 лет"],correct:0,explain:"Нормы ВМО — за тридцатилетние периоды."},
+{q:"Какой архив, по ВТОРОЙ ЛЕКЦИИ, получил наибольшее применение для климатических исследований?",opts:["GHCN","CDIAC","ESS-DIVE","UniMas"],correct:0,explain:"GHCN — интегрированная база наземных станций."},
+{q:"Куда были переданы архивы CDIAC?",opts:["В архив ESS-DIVE Министерства энергетики США","В GHCN","Во ВНИИГМИ-МЦД","В ВМО"],correct:0,explain:"Архивы CDIAC переданы в ESS-DIVE."}
+];
+let order=[],idx=0,score=0,combo=0,bestCombo=0,answers=[],locked=false,timer=null,timeLeft=20;
+const app=document.getElementById('app');
+function shuffle(a){const r=a.slice();for(let i=r.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]];}return r;}
+function startScreen(){app.innerHTML=`<span class="badge">КЛИМАТОЛОГИЯ • БЛИЦ</span><h1>Климатическая информация и банки данных</h1><p class="sub">22 вопроса. На ответ — 20 секунд. Серия верных ответов даёт комбо-бонус, ошибка сбрасывает серию.</p><button class="main start-btn" onclick="startGame()">Начать блиц</button>`;}
+function startGame(){order=shuffle(QUESTIONS.map((_,i)=>i));idx=0;score=0;combo=0;bestCombo=0;answers=[];renderQuestion();}
+function renderQuestion(){locked=false;const item=QUESTIONS[order[idx]];app.innerHTML=`<span class="badge">ВОПРОС ${idx+1} ИЗ ${order.length}</span><div class="bar"><i style="width:${(idx/order.length)*100}%"></i></div><div class="meta"><span>Очки: <b>${score}</b></span><span class="combo">Комбо: ${combo}${combo>1?' 🔥':''}</span><span class="timer" id="timer">20</span></div><div class="q">${item.q}</div><div class="opts" id="opts"></div><div class="feedback" id="fb"></div><div class="nav"><button class="main" id="next" disabled onclick="nextQuestion()">Далее →</button></div>`;const box=document.getElementById('opts');shuffle(item.opts.map((t,i)=>({t,i}))).forEach(o=>{const b=document.createElement('button');b.className='opt';b.textContent=o.t;b.onclick=()=>choose(b,o.i,item);box.appendChild(b);});startTimer(item);}
+function startTimer(item){clearInterval(timer);timeLeft=20;const el=document.getElementById('timer');el.textContent=timeLeft;timer=setInterval(()=>{timeLeft--;el.textContent=timeLeft;if(timeLeft<=5)el.classList.add('warn');if(timeLeft<=0){clearInterval(timer);if(!locked)choose(null,null,item);}},1000);}
+function choose(btn,chosenIdx,item){if(locked)return;locked=true;clearInterval(timer);const ok=chosenIdx===item.correct;document.querySelectorAll('#opts button').forEach(b=>{b.disabled=true;if(b.textContent===item.correct)b.classList.add('correct');});if(!ok&&btn)btn.classList.add('wrong');if(ok){combo++;if(combo>bestCombo)bestCombo=combo;const bonus=combo>=3?2:(combo>=2?1:0);score+=10+bonus*5;}else{combo=0;score=Math.max(0,score-5);}answers.push({q:item.q,correct:item.correct,chosen:chosenIdx===null?null:item.opts[chosenIdx],ok});const fb=document.getElementById('fb');fb.className='feedback show '+(ok?'good':'bad');let head;if(chosenIdx===null)head="<b>Время вышло!</b> ";else if(ok)head=`<b>Верно!</b> +${10+(combo>=3?10:combo>=2?5:0)} очков. `;else head="<b>Неверно.</b> −5 очков. ";fb.innerHTML=head+(ok?"":`Правильный ответ: «${item.correct}».<br>`)+item.explain;document.getElementById('next').disabled=false;document.getElementById('next').textContent=(idx===order.length-1)?'Показать результат →':'Далее →';}
+function nextQuestion(){idx++;if(idx>=order.length)renderFinal();else renderQuestion();}
+function renderFinal(){const total=order.length;const pct=Math.round(score/(total*15)*100);let rank;if(pct>=85)rank="🏆 Хранитель климатических баз данных";else if(pct>=65)rank="📊 Уверенный аналитик рядов";else if(pct>=45)rank="📁 Начинающий архивариус";else if(pct>=25)rank="🗂️ Знаком с каталогом";else rank="❄️ Данные ещё предстоит собрать";const review=answers.map(a=>`<div class="review-item" style="font-size:.86rem;padding:7px 0;border-bottom:1px dashed #24486f;color:#9fb8d4;line-height:1.35;"><span class="${a.ok?'ok-mark':'bad-mark'}">${a.ok?'✓':'✗'}</span><b style="color:#eaf4ff;">${a.q}</b><br>Правильно: ${a.correct}${a.ok?'':`<br>Ваш ответ: ${a.chosen??'—'}`}</div>`).join('');app.innerHTML=`<span class="badge">БЛИЦ • РЕЗУЛЬТАТ</span><div class="final"><h1>Блиц завершён</h1><div class="score">${score} очков</div><div class="rank">${rank}</div><p class="sub">Лучшее комбо: ${bestCombo}${bestCombo>1?' 🔥':''} • Правильных ответов: ${answers.filter(a=>a.ok).length} из ${total}</p><div class="bar"><i style="width:${Math.min(100,pct)}%"></i></div><div class="review" style="text-align:left;max-height:220px;overflow:auto;border-top:1px solid #24486f;padding-top:10px;">${review}</div><div class="nav" style="justify-content:center;gap:10px;"><button class="main" onclick="startGame()">Сыграть ещё раз</button><button class="main" onclick="startScreen()" style="background:#1d3d63;">В меню</button></div></div>`;}
+startScreen();
+</script>
+</body>
+</html>

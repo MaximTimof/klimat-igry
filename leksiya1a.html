@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Викторина: Климатология — введение и история (по ЛЕКЦИЯ 1 ИЗ SDO)</title>
+<style>
+  :root{
+    --bg:#0a1a2b; --card:#102a44; --accent:#2e9cca; --accent2:#f2b134;
+    --ok:#2ecc71; --bad:#e74c3c; --text:#eaf4ff; --muted:#9fb8d4;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; min-height:100vh; font-family:'Segoe UI',Roboto,Arial,sans-serif;
+    background:radial-gradient(circle at 20% 10%, #16395f 0%, var(--bg) 65%);
+    color:var(--text); display:flex; align-items:center; justify-content:center; padding:16px;
+    -webkit-text-size-adjust:100%;
+    touch-action:manipulation;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .wrap{width:100%; max-width:820px;}
+  .card{
+    background:linear-gradient(180deg,#15355a,#0e2238);
+    border:1px solid #24486f; border-radius:18px; padding:24px 22px;
+    box-shadow:0 18px 50px rgba(0,0,0,.5);
+  }
+  h1{font-size:1.4rem; margin:0 0 6px; line-height:1.25;}
+  .sub{color:var(--muted); font-size:.92rem; margin-bottom:16px; line-height:1.45;}
+  .badge{display:inline-block; background:#1d3d63; color:var(--accent2); font-size:.72rem; padding:3px 9px; border-radius:99px; margin-bottom:8px; letter-spacing:.03em;}
+  .bar{height:7px; background:#0a1a2e; border-radius:99px; overflow:hidden; margin-bottom:14px;}
+  .bar > i{display:block; height:100%; width:0; background:linear-gradient(90deg,var(--accent),#5fd0f5); transition:width .3s;}
+  .meta{display:flex; justify-content:space-between; font-size:.82rem; color:var(--muted); margin-bottom:12px; flex-wrap:wrap; gap:6px;}
+  .q{font-size:1.08rem; font-weight:600; margin-bottom:14px; line-height:1.45;}
+  .opts{display:grid; gap:9px;}
+  button.opt{
+    text-align:left; padding:12px 15px; border-radius:11px; cursor:pointer;
+    background:#0d2340; color:var(--text); border:1px solid #2b527c; font-size:.96rem;
+    transition:.15s; font-family:inherit; line-height:1.4;
+  }
+  button.opt:hover:not(:disabled){background:#16375c; border-color:var(--accent);}
+  button.opt:active:not(:disabled){transform:scale(.99);}
+  button.opt:disabled{cursor:default; opacity:.88;}
+  button.opt.correct{background:rgba(46,204,113,.18); border-color:var(--ok);}
+  button.opt.wrong{background:rgba(231,76,60,.18); border-color:var(--bad);}
+  .feedback{margin-top:14px; padding:12px 14px; border-radius:11px; font-size:.9rem; line-height:1.5; display:none;}
+  .feedback.show{display:block;}
+  .feedback.good{background:rgba(46,204,113,.12); border-left:4px solid var(--ok);}
+  .feedback.bad{background:rgba(231,76,60,.12); border-left:4px solid var(--bad);}
+  .nav{margin-top:16px; display:flex; justify-content:flex-end;}
+  button.main{
+    padding:11px 24px; border-radius:11px; border:none; cursor:pointer; font-size:.96rem; font-weight:600;
+    background:linear-gradient(135deg,var(--accent),#1f7fb0); color:#fff; font-family:inherit; transition:.15s;
+  }
+  button.main:hover{filter:brightness(1.12);}
+  button.main:active:not(:disabled){transform:scale(.98);}
+  button.main:disabled{opacity:.4; cursor:not-allowed;}
+  .start-btn{width:100%; margin-top:10px; padding:14px; font-size:1.05rem;}
+  .score{font-size:1.3rem; font-weight:700; color:var(--accent2); margin:8px 0 4px;}
+  .review{margin-top:14px; max-height:260px; overflow:auto; border-top:1px solid #24486f; padding-top:10px;}
+  .review-item{font-size:.86rem; padding:7px 0; border-bottom:1px dashed #24486f; color:var(--muted); line-height:1.35;}
+  .review-item b{color:var(--text);}
+  .ok-mark{color:var(--ok);} .bad-mark{color:var(--bad);}
+
+  /* Адаптив под узкие экраны (телефоны) */
+  @media (max-width:520px){
+    body{ padding:12px; }
+    .card{ padding:18px 14px; }
+    h1{ font-size:1.2rem; }
+    .sub{ font-size:.86rem; }
+    .q{ font-size:1rem; }
+    button.opt{ font-size:.93rem; padding:12px 13px; }
+    button.main{ padding:11px 18px; font-size:.93rem; }
+    .nav{ justify-content:stretch; }
+    .nav button.main{ width:100%; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap"><div class="card" id="app"></div></div>
+
+<script>
+/* ============================================================
+   Игра по ЛЕКЦИЯ 1 ИЗ SDO «Климатология. Введение в предмет, содержание
+   курса и история климатологии». Упор на имена учёных.
+   ============================================================ */
+const QUESTIONS = [
+  {
+    q: "Кто написал первую книгу об атмосферных явлениях «Метеорологика»?",
+    opts: ["Аристотель", "Леонардо да Винчи", "Блез Паскаль", "Александр фон Гумбольдт"],
+    correct: 0,
+    explain: "«Метеорологику» написал Аристотель (384–322 гг. до н.э.). Он считал её существенной частью общего учения о природе; само название «метеорология» существовало задолго до него."
+  },
+  {
+    q: "Кто считается основателем атмосферной оптики?",
+    opts: ["Леонардо да Винчи", "Аристотель", "Галилео Галилей", "Исаак Ньютон"],
+    correct: 0,
+    explain: "В эпоху Возрождения Леонардо да Винчи (1452–1519) назван основателем атмосферной оптики."
+  },
+  {
+    q: "Кто первым экспериментально доказал убывание атмосферного давления с высотой?",
+    opts: ["Блез Паскаль", "Эванджелисто Торричелли", "Галилео Галилей", "Френсис Бэкон"],
+    correct: 0,
+    explain: "Блез Паскаль (1623–1662) — создатель гидростатики; он первым экспериментально доказал убывание атмосферного давления с высотой."
+  },
+  {
+    q: "Кому принадлежит идея первых метеорологических приборов — термометра, барометра, дождемера?",
+    opts: ["Галилео Галилею", "Леонардо да Винчи", "Блезу Паскалю", "Эванджелисто Торричелли"],
+    correct: 0,
+    explain: "Идея первых метеорологических приборов — термометра, барометра, дождемера — принадлежит Галилео Галилею (1564–1642)."
+  },
+  {
+    q: "Кто реализовал идею барометра в 1643 г. вместе с Винченцо Вивиани?",
+    opts: ["Эванджелисто Торричелли", "Блез Паскаль", "Френсис Бэкон", "Рене Декарт"],
+    correct: 0,
+    explain: "Идею Галилея реализовали в 1643 г. его ученики Эванджелисто Торричелли и Винченцо Вивиани; прибор получил название «трубка Торричелли» — первый барометр."
+  },
+  {
+    q: "Кто из перечисленных учёных внёс вклад в физику атмосферы в XVI–XVII вв. вместе с Декартом и Локком?",
+    opts: ["Ньютон и Лейбниц", "Аристотель и Гумбольдт", "Торричелли и Вивиани", "Паскаль и Мариотт"],
+    correct: 0,
+    explain: "В ЛЕКЦИЯ 1 ИЗ SDO сказано: Декарт и Локк, Ньютон и Лейбниц внесли большие вклады в физику, в частности в науку об атмосфере."
+  },
+  {
+    q: "Кто в 1831 г. понимал под климатом «все изменения в атмосфере, воздействующие на органы чувств… важные для самочувствия и душевного настроения человека»?",
+    opts: ["Александр фон Гумбольдт", "Л.С. Берг", "Аристотель", "Блез Паскаль"],
+    correct: 0,
+    explain: "Александр фон Гумбольдт (1831 г.) дал такое понимание климата, включив в него воздействие атмосферы на органы чувств и самочувствие человека."
+  },
+  {
+    q: "Кто автор определения: «Под климатом следует понимать среднее состояние разных метеорологических явлений… поскольку это среднее состояние сказывается на жизни растений, животных и человека, а также на типе почвенного покрова»?",
+    opts: ["Л.С. Берг", "Александр фон Гумбольдт", "Аристотель", "Леонардо да Винчи"],
+    correct: 0,
+    explain: "Это определение Л.С. Берга (1876–1950)."
+  },
+  {
+    q: "Кто в «Трактате о движении вод» (1686) выступил с инфильтрационной теорией грунтовых вод, подкрепляя её количественными дождемерными наблюдениями?",
+    opts: ["Э. Мариотт", "Блез Паскаль", "Эванджелисто Торричелли", "Френсис Бэкон"],
+    correct: 0,
+    explain: "Э. Мариотт в «Трактате о движении вод» (1686) изложил инфильтрационную теорию грунтовых вод и подкрепил её количественными дождемерными наблюдениями."
+  },
+  {
+    q: "Греческое слово «κλίμα» (клима), от которого произошло слово «климат», означает…",
+    opts: ["наклон (наклон солнечных лучей к земной поверхности)", "тепло", "воздух", "ветер"],
+    correct: 0,
+    explain: "κλίμα — «наклон», то есть наклон солнечных лучей к земной поверхности, определяющий главный фактор климата — приходящую солнечную радиацию и её неравномерное распределение по широтам и внутри года."
+  },
+  {
+    q: "Кто из перечисленных НЕ упоминается в ЛЕКЦИЯ 1 ИЗ SDO как учёный, связанный с историей климатологии и метеорологии?",
+    opts: ["Клавдий Птолемей", "Аристотель", "Галилео Галилей", "Блез Паскаль"],
+    correct: 0,
+    explain: "В ЛЕКЦИЯ 1 ИЗ SDO упоминаются Аристотель, Леонардо да Винчи, Паскаль, Галилей, Торричелли, Вивиани, Декарт, Локк, Ньютон, Лейбниц, Бэкон, Гумбольдт, Берг, Мариотт. Птолемей в ЛЕКЦИЯ 1 ИЗ SDO не упоминается."
+  },
+  {
+    q: "В каком году, согласно ЛЕКЦИЯ 1 ИЗ SDO, была создана первая сеть метеорологических станций (в Италии)?",
+    opts: ["1654", "1643", "1686", "1831"],
+    correct: 0,
+    explain: "Первая сеть метеостанций создана в Италии в 1654 г., сразу после изобретения ртутного барометра."
+  },
+  {
+    q: "Кто из учёных назван в ЛЕКЦИЯ 1 ИЗ SDO создателем гидростатики?",
+    opts: ["Блез Паскаль", "Эванджелисто Торричелли", "Галилео Галилей", "Исаак Ньютон"],
+    correct: 0,
+    explain: "Паскаль назван создателем гидростатики; он же первым экспериментально доказал убывание атмосферного давления с высотой."
+  },
+  {
+    q: "Кто из перечисленных вместе с Торричелли реализовал идею барометра Галилея?",
+    opts: ["Винченцо Вивиани", "Френсис Бэкон", "Рене Декарт", "Джон Локк"],
+    correct: 0,
+    explain: "Идею Галилея реализовали его ученики Эванджелисто Торричелли и Винченцо Вивиани в 1643 г."
+  },
+  {
+    q: "Кто из учёных, согласно ЛЕКЦИЯ 1 ИЗ SDO, внёс вклад в физику атмосферы наряду с Декартом и Локком?",
+    opts: ["Ньютон и Лейбниц", "Аристотель и Берг", "Гумбольдт и Мариотт", "Паскаль и Вивиани"],
+    correct: 0,
+    explain: "В ЛЕКЦИЯ 1 ИЗ SDO: «Декарт и Локк, Ньютон и Лейбниц — внесли большие вклады в физику, в частности, в науку об атмосфере»."
+  },
+  {
+    q: "Кто из перечисленных является автором «Метеорологики»?",
+    opts: ["Аристотель", "Леонардо да Винчи", "Блез Паскаль", "Л.С. Берг"],
+    correct: 0,
+    explain: "«Метеорологика» — книга Аристотеля (384–322 гг. до н.э.)."
+  },
+  {
+    q: "Кто из учёных, по ЛЕКЦИЯ 1 ИЗ SDO, связан с основанием атмосферной оптики?",
+    opts: ["Леонардо да Винчи", "Аристотель", "Паскаль", "Торричелли"],
+    correct: 0,
+    explain: "Леонардо да Винчи (1452–1519) назван основателем атмосферной оптики."
+  },
+  {
+    q: "Кто из учёных в ЛЕКЦИЯ 1 ИЗ SDO связан с инфильтрационной теорией грунтовых вод?",
+    opts: ["Э. Мариотт", "Блез Паскаль", "Галилео Галилей", "Александр фон Гумбольдт"],
+    correct: 0,
+    explain: "Э. Мариотт в «Трактате о движении вод» (1686) выступил с инфильтрационной теорией грунтовых вод."
+  },
+  {
+    q: "Кто из перечисленных является автором определения климата как «статистического ансамбля состояний системы гидросфера–литосфера–атмосфера за несколько десятилетий»?",
+    opts: ["Международная конференция в Стокгольме (1974)", "Л.С. Берг", "Александр фон Гумбольдт", "Аристотель"],
+    correct: 0,
+    explain: "Современное определение климата было дано на первой международной конференции по физическим основам теории климата и его моделирования (Стокгольм, 29 июля – 10 августа 1974 г.)."
+  }
+];
+
+/* ---------- Логика игры ---------- */
+let order = [], idx = 0, score = 0, answers = [], locked = false;
+const app = document.getElementById('app');
+
+function shuffle(a){ const r=a.slice(); for(let i=r.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]];} return r; }
+
+function startScreen(){
+  app.innerHTML = `
+    <span class="badge">КЛИМАТОЛОГИЯ • ВВЕДЕНИЕ И ИСТОРИЯ</span>
+    <h1>Климатология: введение в предмет и история</h1>
+    <p class="sub">19 вопросов по лекции: Аристотель, Леонардо да Винчи, Паскаль, Галилей, Торричелли, Вивиани, Декарт, Локк, Ньютон, Лейбниц, Бэкон, Гумбольдт, Берг, Мариотт. Вопросы и варианты перемешиваются. После каждого ответа — пояснение.</p>
+    <button class="main start-btn" onclick="startGame()">Начать викторину</button>
+  `;
+}
+
+function startGame(){
+  order = shuffle(QUESTIONS.map((_, i) => i));
+  idx = 0; score = 0; answers = [];
+  renderQuestion();
+}
+
+function renderQuestion(){
+  locked = false;
+  const item = QUESTIONS[order[idx]];
+  const opts = shuffle(item.opts.map((t, i) => ({t, i})));
+
+  app.innerHTML = `
+    <span class="badge">ВОПРОС ${idx+1} ИЗ ${order.length}</span>
+    <div class="bar"><i style="width:${(idx/order.length)*100}%"></i></div>
+    <div class="meta"><span>Счёт: ${score}</span><span>История климатологии</span></div>
+    <div class="q">${item.q}</div>
+    <div class="opts" id="opts"></div>
+    <div class="feedback" id="fb"></div>
+    <div class="nav"><button class="main" id="next" disabled onclick="nextQuestion()">Далее →</button></div>
+  `;
+
+  const box = document.getElementById('opts');
+  opts.forEach(o => {
+    const b = document.createElement('button');
+    b.className = 'opt';
+    b.textContent = o.t;
+    b.onclick = () => choose(b, o.i, item);
+    box.appendChild(b);
+  });
+}
+
+function choose(btn, chosenIdx, item){
+  if(locked) return;
+  locked = true;
+  const ok = chosenIdx === item.correct;
+
+  document.querySelectorAll('#opts button').forEach(b => {
+    b.disabled = true;
+    if(b.textContent === item.opts[item.correct]) b.classList.add('correct');
+  });
+  if(!ok) btn.classList.add('wrong'); else score++;
+
+  answers.push({q:item.q, correct:item.opts[item.correct], chosen:item.opts[chosenIdx], ok});
+
+  const fb = document.getElementById('fb');
+  fb.className = 'feedback show ' + (ok ? 'good' : 'bad');
+  fb.innerHTML = (ok ? '<b>Верно!</b> ' : `<b>Неверно.</b> Правильный ответ: «${item.opts[item.correct]}».<br>`)
+    + item.explain;
+
+  document.getElementById('next').disabled = false;
+  document.getElementById('next').textContent = (idx === order.length-1) ? 'Показать результат →' : 'Далее →';
+}
+
+function nextQuestion(){
+  idx++;
+  if(idx >= order.length) renderResult(); else renderQuestion();
+}
+
+function renderResult(){
+  const total = order.length;
+  const pct = Math.round(score/total*100);
+  let verdict = pct>=90 ? 'Отлично! Имена и вклад учёных усвоены.' :
+                pct>=70 ? 'Хорошо, но часть имён стоит повторить.' :
+                pct>=50 ? 'Базовое понимание есть, нужна доработка.' :
+                          'Стоит вернуться к лекции и разобрать имена заново.';
+  const review = answers.map(a => `
+    <div class="review-item">
+      <span class="${a.ok?'ok-mark':'bad-mark'}">${a.ok?'✓':'✗'}</span>
+      <b>${a.q}</b><br>Правильно: ${a.correct}${a.ok?'':`<br>Ваш ответ: ${a.chosen}`}
+    </div>`).join('');
+
+  app.innerHTML = `
+    <span class="badge">РЕЗУЛЬТАТ</span>
+    <h1>Викторина завершена</h1>
+    <div class="score">${score} из ${total} (${pct}%)</div>
+    <p class="sub">${verdict}</p>
+    <div class="bar"><i style="width:${pct}%"></i></div>
+    <div class="review">${review}</div>
+    <div class="nav"><button class="main" onclick="startScreen()">Пройти ещё раз</button></div>
+  `;
+}
+
+startScreen();
+</script>
+</body>
+</html>

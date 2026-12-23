@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Тренажёр: Тепловой режим атмосферы</title>
+<style>
+  :root{
+    --bg1:#2a1a2e; --bg2:#4a2c3f; --card:#3a2233; --card2:#2c1826;
+    --accent:#ffb07c; --accent2:#ffd6a5; --ok:#8fd694; --bad:#ff8a80;
+    --text:#fff4e6; --muted:#d9b8a5;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; min-height:100vh; font-family:'Segoe UI',Roboto,Arial,sans-serif;
+    background:radial-gradient(circle at 20% 10%, #5e3a4f 0%, var(--bg1) 60%);
+    color:var(--text); padding:16px; display:flex; justify-content:center;
+    -webkit-text-size-adjust:100%;
+    touch-action:manipulation;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .wrap{width:100%; max-width:980px;}
+  .card{
+    background:linear-gradient(160deg,var(--card),var(--card2));
+    border:1px solid #6b4560; border-radius:20px; padding:24px 22px;
+    box-shadow:0 20px 55px rgba(0,0,0,.55);
+  }
+  h1{font-size:1.45rem; margin:0 0 6px; color:#fff0e0;}
+  .sub{color:var(--muted); font-size:.92rem; margin-bottom:16px; line-height:1.45;}
+  .badge{display:inline-block; background:#5a3348; color:var(--accent2); font-size:.72rem; padding:3px 10px; border-radius:99px; margin-bottom:8px; letter-spacing:.04em;}
+  .bar{height:8px; background:#1f1220; border-radius:99px; overflow:hidden; margin-bottom:12px;}
+  .bar > i{display:block; height:100%; width:0; background:linear-gradient(90deg,var(--accent),var(--accent2)); transition:width .3s;}
+  .meta{display:flex; justify-content:space-between; font-size:.84rem; color:var(--muted); margin-bottom:12px; flex-wrap:wrap; gap:6px;}
+
+  .prompt{
+    background:#2a1826; border:1px solid #6b4560; border-radius:14px;
+    padding:20px 18px; text-align:center; font-size:1.1rem; line-height:1.45;
+    font-weight:600; min-height:90px; display:flex; align-items:center; justify-content:center;
+  }
+  .cats{display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-top:14px;}
+  button.cat{
+    padding:16px 12px; border-radius:14px; border:2px solid #6b4560; cursor:pointer;
+    background:#2a1826; color:var(--text); font-size:.98rem; font-weight:600;
+    transition:.15s; font-family:inherit; line-height:1.3;
+  }
+  button.cat:hover:not(:disabled){border-color:var(--accent); background:#3a2233; transform:translateY(-1px);}
+  button.cat:active:not(:disabled){transform:scale(.98);}
+  button.cat:disabled{cursor:default; opacity:.85;}
+  button.cat.correct{border-color:var(--ok); background:rgba(143,214,148,.16);}
+  button.cat.wrong{border-color:var(--bad); background:rgba(255,138,128,.16);}
+
+  .feedback{margin-top:14px; padding:12px 15px; border-radius:12px; font-size:.93rem; line-height:1.5; display:none;}
+  .feedback.show{display:block;}
+  .feedback.good{background:rgba(143,214,148,.10); border-left:4px solid var(--ok);}
+  .feedback.bad{background:rgba(255,138,128,.10); border-left:4px solid var(--bad);}
+
+  .nav{margin-top:18px; display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap;}
+  button.main{
+    padding:12px 26px; border-radius:12px; border:none; cursor:pointer; font-size:.97rem; font-weight:700;
+    background:linear-gradient(135deg,var(--accent),#e08a52); color:#2a1208; font-family:inherit; transition:.15s;
+  }
+  button.main:hover{filter:brightness(1.1);}
+  button.main:active:not(:disabled){transform:scale(.98);}
+  button.main:disabled{opacity:.4; cursor:not-allowed;}
+  button.ghost{
+    padding:12px 22px; border-radius:12px; cursor:pointer; font-size:.92rem; font-weight:600;
+    background:transparent; color:var(--accent2); border:1px solid var(--accent2); font-family:inherit;
+  }
+  button.ghost:hover{background:rgba(255,214,165,.10);}
+  .start-btn{width:100%; margin-top:10px; padding:15px; font-size:1.05rem;}
+  .score{font-size:1.35rem; font-weight:800; color:var(--accent2); margin:8px 0 4px;}
+  .review{margin-top:14px; max-height:260px; overflow:auto; border-top:1px solid #6b4560; padding-top:10px;}
+  .review-item{font-size:.86rem; padding:7px 0; border-bottom:1px dashed #6b4560; color:var(--muted); line-height:1.35;}
+  .review-item b{color:var(--text);}
+  .ok-mark{color:var(--ok);} .bad-mark{color:var(--bad);}
+  math{font-size:1.06em; color:#fff8ec;}
+  .formula{display:inline-block; margin:4px 0; padding:3px 8px; background:rgba(255,176,124,.12); border-radius:7px;}
+
+  /* Адаптив под узкие экраны (телефоны) */
+  @media (max-width:520px){
+    body{ padding:12px; }
+    .card{ padding:18px 14px; }
+    h1{ font-size:1.2rem; }
+    .sub{ font-size:.85rem; }
+    .prompt{ font-size:1rem; padding:18px 12px; min-height:80px; }
+    .cats{ grid-template-columns:1fr; gap:8px; }
+    button.cat{ padding:14px 12px; font-size:.95rem; }
+    .nav{ gap:8px; }
+    button.main, button.ghost{ padding:11px 18px; font-size:.92rem; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap"><div class="card" id="app"></div></div>
+
+<script>
+/* ============================================================
+   Тренажёр: Тепловой режим атмосферы (по PDF)
+   ============================================================ */
+const CATS = [
+  {id:"fourier", label:"Законы Фурье"},
+  {id:"daily",   label:"Суточный ход"},
+  {id:"annual",  label:"Годовой ход"},
+  {id:"soil",    label:"Почва, вода, воздух"}
+];
+
+const ITEMS = [
+  {t:"Периоды колебаний температуры не меняются с глубиной (24 часа, 12 месяцев)", c:"fourier",
+   e:"Первый закон Фурье: независимо от типа почвы и её свойств периоды колебаний не меняются с глубиной."},
+  {t:"Амплитуда колебаний с глубиной уменьшается по закону A_z = A₀·e^(−z√(π/(kT)))", c:"fourier",
+   e:"Второй закон Фурье: при увеличении глубины в арифметической прогрессии уменьшение амплитуды происходит в геометрической прогрессии."},
+  {t:"Сроки наступления максимумов и минимумов запаздывают пропорционально глубине: τ = (z/2)·√(T/(πk))", c:"fourier",
+   e:"Третий закон Фурье: суточные экстремумы на каждые 10 см опаздывают на 2,5–3,5 часа, годовые — на каждый метр на 20–30 дней."},
+  {t:"Глубины слоёв постоянной суточной и годовой температуры соотносятся как корни квадратные периодов: Z₁/Z₂ = √(T₁/T₂) ≈ 1/19", c:"fourier",
+   e:"Четвёртый закон Фурье: годовые колебания затухают примерно в 19 раз глубже суточных."},
+
+  {t:"Минимум температуры наблюдается за полчаса до восхода Солнца", c:"daily",
+   e:"В суточном ходе минимум — за полчаса до восхода, максимум — в районе 12–13 часов."},
+  {t:"Максимум температуры достигается в районе 12–13 часов", c:"daily",
+   e:"Максимум суточного хода — около 12–13 часов; на него влияет экспозиция склона."},
+  {t:"Амплитуда — это разница между максимумом и минимумом температуры", c:"daily",
+   e:"Амплитуда суточного хода — разность между максимумом и минимумом; зависит от экспозиции склона."},
+  {t:"В метеорологической будке амплитуда суточного хода меньше, чем на поверхности почвы, примерно на 1/3", c:"daily",
+   e:"Воздух нагревается и охлаждается от поверхности, поэтому амплитуда в будке меньше примерно на треть."},
+  {t:"В Хельсинки в январе суточный максимум с вероятностью 24% приходится на время между полуночью и часом ночи", c:"daily",
+   e:"Регулярный суточный ход может маскироваться непериодическими изменениями температуры."},
+
+  {t:"Подчиняется широте местности; от тропиков к полюсам амплитуда температуры растёт", c:"annual",
+   e:"Годовой ход подчиняется широте: амплитуда растёт от тропиков к полюсам."},
+  {t:"Годовая амплитуда на поверхности океана в тропиках около 2–3 °C, под 40° с.ш. около 10 °C, под 40° ю.ш. около 5 °C", c:"annual",
+   e:"Годовая амплитуда на поверхности океана больше суточной, но меньше, чем на поверхности почвы; на внутренних морях и глубоководных озёрах — до 20 °C и более."},
+  {t:"Годовые колебания температуры в воде обнаруживаются до глубин 150–400 м", c:"annual",
+   e:"Суточные колебания в море — до 15–20 м и более, годовые — до 150–400 м."},
+
+  {t:"В почве тепло распространяется по вертикали путём молекулярной теплопроводности", c:"soil",
+   e:"В почве — молекулярная теплопроводность; в воде дополнительно турбулентное перемешивание, конвекция и испарение."},
+  {t:"В воде тепло распространяется также путём турбулентного перемешивания водных слоёв", c:"soil",
+   e:"В легкоподвижной воде к молекулярной теплопроводности добавляется турбулентное перемешивание."},
+  {t:"В океанах и морях существенную роль играют конвекция и испарение", c:"soil",
+   e:"Конвекция и испарение — важные механизмы теплообмена в океанах и морях."},
+  {t:"Суточное колебание температуры воды больше, чем у почвы", c:"soil",
+   e:"В PDF отмечено, что суточное колебание температуры воды больше, чем у почвы (при этом годовая амплитуда на поверхности океана меньше, чем на почве)."},
+  {t:"Растительный покров уменьшает охлаждение почвы ночью, но в целом охлаждает почву", c:"soil",
+   e:"Растительный покров снижает температуру летом, снежный — повышает зимой; оба уменьшают годовую амплитуду почти на 10 °C."},
+  {t:"Снежный покров предохраняет почву зимой от чрезмерной потери тепла", c:"soil",
+   e:"Под снегом суточная амплитуда температуры на поверхности почвы резко уменьшается."},
+  {t:"Теплообмен осуществляется радиационным путём и теплопроводностью; передача тепла идёт также через испарение, конденсацию и кристаллизацию водяного пара", c:"soil",
+   e:"Тепловой режим — распределение температуры и его непрерывные изменения; теплообмен идёт радиацией, теплопроводностью, через испарение/конденсацию/кристаллизацию и адиабатически."},
+  {t:"Решающее значение имеет теплопроводность с земной поверхности", c:"soil",
+   e:"В PDF: решающее значение имеет теплопроводность с земной поверхности."}
+];
+
+let queue = [], idx = 0, score = 0, answers = [], locked = false;
+const app = document.getElementById('app');
+
+function shuffle(a){ const r=a.slice(); for(let i=r.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]];} return r; }
+
+function startScreen(){
+  app.innerHTML = `
+    <span class="badge">КЛИМАТОЛОГИЯ • ТЕПЛОВОЙ РЕЖИМ</span>
+    <h1>Тренажёр: Тепловой режим атмосферы</h1>
+    <p class="sub">19 утверждений. Отнесите каждое к одной из четырёх категорий: законы Фурье, суточный ход, годовой ход, почва/вода/воздух. После ответа — пояснение. Порядок карточек случайный.</p>
+    <button class="main start-btn" onclick="startGame()">Начать тренажёр</button>
+  `;
+}
+
+function startGame(){
+  queue = shuffle(ITEMS.slice());
+  idx = 0; score = 0; answers = [];
+  renderItem();
+}
+
+function renderItem(){
+  locked = false;
+  const item = queue[idx];
+
+  app.innerHTML = `
+    <span class="badge">КАРТОЧКА ${idx+1} ИЗ ${queue.length}</span>
+    <div class="bar"><i style="width:${(idx/queue.length)*100}%"></i></div>
+    <div class="meta"><span>Верно: ${score}</span><span>Тепловой режим</span></div>
+    <div class="prompt">${item.t}</div>
+    <div class="cats" id="cats">
+      ${CATS.map(c => `<button class="cat" data-id="${c.id}" onclick="choose('${c.id}')">${c.label}</button>`).join('')}
+    </div>
+    <div class="feedback" id="fb"></div>
+    <div class="nav">
+      <button class="ghost" onclick="startScreen()">← В меню</button>
+      <button class="main" id="next" disabled onclick="nextItem()">Далее →</button>
+    </div>
+  `;
+}
+
+function choose(catId){
+  if(locked) return;
+  locked = true;
+  const item = queue[idx];
+  const ok = catId === item.c;
+  const correctLabel = CATS.find(c => c.id === item.c).label;
+
+  document.querySelectorAll('#cats button').forEach(b => {
+    b.disabled = true;
+    if(b.dataset.id === item.c) b.classList.add('correct');
+    if(b.dataset.id === catId && !ok) b.classList.add('wrong');
+  });
+
+  if(ok) score++;
+  answers.push({t:item.t, correct:correctLabel, chosen:CATS.find(c=>c.id===catId).label, ok, e:item.e});
+
+  const fb = document.getElementById('fb');
+  fb.className = 'feedback show ' + (ok ? 'good' : 'bad');
+  fb.innerHTML = (ok ? '<b>Верно!</b> ' : `<b>Неверно.</b> Правильная категория: «${correctLabel}».<br>`)
+    + item.e;
+
+  document.getElementById('next').disabled = false;
+  document.getElementById('next').textContent = (idx === queue.length-1) ? 'Показать результат →' : 'Далее →';
+}
+
+function nextItem(){
+  idx++;
+  if(idx >= queue.length) renderResult(); else renderItem();
+}
+
+function renderResult(){
+  const total = queue.length;
+  const pct = Math.round(score/total*100);
+  let verdict = pct>=90 ? 'Отлично! Законы Фурье и ходы температуры усвоены.' :
+                pct>=70 ? 'Хорошо, но часть категорий стоит повторить.' :
+                pct>=50 ? 'Базовое понимание есть, нужна доработка.' :
+                          'Стоит вернуться к лекции и разобрать тему заново.';
+  const review = answers.map(a => `
+    <div class="review-item">
+      <span class="${a.ok?'ok-mark':'bad-mark'}">${a.ok?'✓':'✗'}</span>
+      <b>${a.t}</b><br>Категория: ${a.correct}${a.ok?'':`<br>Ваш выбор: ${a.chosen}`}<br>${a.e}
+    </div>`).join('');
+
+  app.innerHTML = `
+    <span class="badge">РЕЗУЛЬТАТ</span>
+    <h1>Тренажёр завершён</h1>
+    <div class="score">${score} из ${total} (${pct}%)</div>
+    <p class="sub">${verdict}</p>
+    <div class="bar"><i style="width:${pct}%"></i></div>
+    <div class="review">${review}</div>
+    <div class="nav" style="justify-content:center; gap:10px;">
+      <button class="main" onclick="startGame()">Пройти ещё раз</button>
+      <button class="ghost" onclick="startScreen()">В меню</button>
+    </div>
+  `;
+}
+
+startScreen();
+</script>
+</body>
+</html>

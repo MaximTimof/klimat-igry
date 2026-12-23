@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ECV: Сортировка 55 климатических переменных</title>
+<style>
+  :root{
+    --bg:#0a1a2b; --card:#102a44; --accent:#2e9cca; --accent2:#f2b134;
+    --ok:#2ecc71; --bad:#e74c3c; --text:#eaf4ff; --muted:#9fb8d4;
+    --atm:#3a8fd4; --ocn:#1fa7a0; --lnd:#c98a2e;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; min-height:100vh; font-family:'Segoe UI',Roboto,Arial,sans-serif;
+    background:radial-gradient(circle at 20% 10%, #16395f 0%, var(--bg) 65%);
+    color:var(--text); display:flex; align-items:center; justify-content:center; padding:16px;
+    -webkit-text-size-adjust:100%;
+    touch-action:manipulation;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .wrap{width:100%; max-width:860px;}
+  .card{
+    background:linear-gradient(180deg,#15355a,#0e2238);
+    border:1px solid #24486f; border-radius:18px; padding:24px 22px;
+    box-shadow:0 18px 50px rgba(0,0,0,.5);
+  }
+  h1{font-size:1.4rem; margin:0 0 6px; line-height:1.25;}
+  .sub{color:var(--muted); font-size:.92rem; margin-bottom:16px; line-height:1.45;}
+  .badge{display:inline-block; background:#1d3d63; color:var(--accent2); font-size:.72rem; padding:3px 9px; border-radius:99px; margin-bottom:8px; letter-spacing:.03em;}
+  .bar{height:7px; background:#0a1a2e; border-radius:99px; overflow:hidden; margin-bottom:14px;}
+  .bar > i{display:block; height:100%; width:0; background:linear-gradient(90deg,var(--accent),#5fd0f5); transition:width .3s;}
+  .meta{display:flex; justify-content:space-between; font-size:.82rem; color:var(--muted); margin-bottom:12px; flex-wrap:wrap; gap:6px;}
+
+  .prompt-card{
+    background:#0d2340; border:1px solid #2b527c; border-radius:14px;
+    padding:22px 18px; text-align:center; margin-bottom:16px;
+  }
+  .prompt-card .name{font-size:1.3rem; font-weight:700; line-height:1.3; word-break:break-word;}
+  .prompt-card .def{font-size:.9rem; color:var(--muted); margin-top:8px; line-height:1.4;}
+
+  .domains{display:grid; grid-template-columns:repeat(3,1fr); gap:10px;}
+  button.domain{
+    padding:18px 10px; border-radius:14px; border:2px solid #2b527c; cursor:pointer;
+    background:#0d2340; color:var(--text); font-size:1rem; font-weight:600;
+    transition:.15s; font-family:inherit; display:flex; flex-direction:column; align-items:center; gap:4px;
+  }
+  button.domain .ico{font-size:1.5rem;}
+  button.domain:hover:not(:disabled){border-color:var(--accent); background:#16375c;}
+  button.domain:active:not(:disabled){transform:scale(.98);}
+  button.domain:disabled{cursor:default; opacity:.8;}
+  button.domain.correct{border-color:var(--ok); background:rgba(46,204,113,.18);}
+  button.domain.wrong{border-color:var(--bad); background:rgba(231,76,60,.18);}
+
+  .feedback{margin-top:14px; padding:12px 14px; border-radius:11px; font-size:.9rem; line-height:1.45; display:none;}
+  .feedback.show{display:block;}
+  .feedback.good{background:rgba(46,204,113,.12); border-left:4px solid var(--ok);}
+  .feedback.bad{background:rgba(231,76,60,.12); border-left:4px solid var(--bad);}
+
+  .nav{margin-top:16px; display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap;}
+  button.main{
+    padding:11px 22px; border-radius:11px; border:none; cursor:pointer; font-size:.95rem; font-weight:600;
+    background:linear-gradient(135deg,var(--accent),#1f7fb0); color:#fff; font-family:inherit; transition:.15s;
+  }
+  button.main:hover{filter:brightness(1.12);}
+  button.main:active:not(:disabled){transform:scale(.98);}
+  button.main:disabled{opacity:.4; cursor:not-allowed;}
+  button.ghost{
+    padding:11px 20px; border-radius:11px; cursor:pointer; font-size:.92rem; font-weight:600;
+    background:transparent; color:var(--accent); border:1px solid var(--accent); font-family:inherit; transition:.15s;
+  }
+  button.ghost:hover{background:rgba(46,156,202,.12);}
+  .start-btn{width:100%; margin-top:10px; padding:14px; font-size:1.05rem; line-height:1.35;}
+  .score{font-size:1.3rem; font-weight:700; color:var(--accent2); margin:8px 0 4px;}
+  .review{margin-top:14px; max-height:260px; overflow:auto; border-top:1px solid #24486f; padding-top:10px;}
+  .review-item{font-size:.86rem; padding:7px 0; border-bottom:1px dashed #24486f; color:var(--muted); line-height:1.35;}
+  .review-item b{color:var(--text);}
+  .ok-mark{color:var(--ok);} .bad-mark{color:var(--bad);}
+  .mode-badge{display:inline-block; background:#1a3a5c; color:#8fd0f5; font-size:.72rem; padding:2px 8px; border-radius:99px; margin-left:6px;}
+
+  /* Адаптив под узкие экраны (телефоны) */
+  @media (max-width:520px){
+    body{ padding:12px; }
+    .card{ padding:18px 14px; }
+    h1{ font-size:1.2rem; }
+    .sub{ font-size:.85rem; }
+    .prompt-card{ padding:16px 12px; }
+    .prompt-card .name{ font-size:1.1rem; }
+    .prompt-card .def{ font-size:.84rem; }
+    .domains{ grid-template-columns:1fr; gap:8px; }
+    button.domain{ padding:14px 12px; font-size:.95rem; flex-direction:row; justify-content:center; gap:8px; }
+    button.domain .ico{ font-size:1.2rem; }
+    .nav{ gap:8px; }
+    button.main, button.ghost{ padding:11px 18px; font-size:.92rem; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap"><div class="card" id="app"></div></div>
+
+<script>
+/* ============================================================
+   55 ECV (GCOS/WMO) — домены и определения
+   ============================================================ */
+const ECV = [
+  {n:"Приземная температура воздуха", d:"A", def:"Температура воздуха на высоте 2 м над поверхностью"},
+  {n:"Приземное давление", d:"A", def:"Атмосферное давление на уровне станции, приведённое к уровню моря"},
+  {n:"Приземная скорость и направление ветра", d:"A", def:"Горизонтальный ветер на стандартной высоте 10 м"},
+  {n:"Приземное содержание водяного пара", d:"A", def:"Влажность воздуха в приземном слое"},
+  {n:"Осадки", d:"A", def:"Сумма жидких и твёрдых осадков, выпавших на поверхность"},
+  {n:"Радиационный баланс поверхности", d:"A", def:"Соотношение приходящей и уходящей радиации на поверхности"},
+  {n:"Температура верхних слоёв атмосферы", d:"A", def:"Температура в свободной атмосфере выше приземного слоя"},
+  {n:"Ветер в верхних слоях атмосферы", d:"A", def:"Скорость и направление ветра в свободной атмосфере"},
+  {n:"Водяной пар в верхних слоях атмосферы", d:"A", def:"Влажность в свободной атмосфере"},
+  {n:"Свойства облаков", d:"A", def:"Характеристики облачного покрова: количество, высота, оптическая толщина"},
+  {n:"Радиационный баланс Земли", d:"A", def:"Баланс радиации на верхней границе атмосферы, включая солнечную постоянную"},
+  {n:"Молнии", d:"A", def:"Электрические разряды в атмосфере"},
+  {n:"Аэрозоли", d:"A", def:"Взвешенные частицы в атмосфере и их оптические свойства"},
+  {n:"Углекислый газ", d:"A", def:"CO₂ в атмосфере"},
+  {n:"Метан и другие долгоживущие парниковые газы", d:"A", def:"CH₄, N₂O и другие парниковые газы"},
+  {n:"Озон", d:"A", def:"O₃ в атмосфере, включая озоновый слой"},
+  {n:"Предшественники аэрозолей и озона", d:"A", def:"Газовые примеси, из которых образуются аэрозоли и озон"},
+
+  {n:"Температура поверхности океана", d:"O", def:"Температура воды в поверхностном слое океана"},
+  {n:"Солёность поверхности океана", d:"O", def:"Содержание солей в поверхностном слое"},
+  {n:"Уровень моря", d:"O", def:"Средний уровень океана и его изменения"},
+  {n:"Волнение океана", d:"O", def:"Высота, период и направление морских волн"},
+  {n:"Морской лёд", d:"O", def:"Площадь, концентрация и толщина льда на поверхности океана"},
+  {n:"Поверхностные течения", d:"O", def:"Горизонтальные движения воды в поверхностном слое"},
+  {n:"Цвет океана", d:"O", def:"Оптические свойства воды, связанные с биологической активностью"},
+  {n:"Парциальное давление CO₂ в океане", d:"O", def:"Давление углекислого газа в поверхностных водах"},
+  {n:"Кислотность океана", d:"O", def:"pH и карбонатная система морской воды"},
+  {n:"Температура подповерхностных вод", d:"O", def:"Температура ниже поверхностного слоя океана"},
+  {n:"Солёность подповерхностных вод", d:"O", def:"Солёность ниже поверхностного слоя"},
+  {n:"Глубинные течения", d:"O", def:"Движения воды в толще океана"},
+  {n:"Биогенные элементы (нутриенты)", d:"O", def:"Азот, фосфор, кремний в морской воде"},
+  {n:"Кислород в океане", d:"O", def:"Растворённый O₂ в морской воде"},
+  {n:"Трассеры", d:"O", def:"Вещества-маркеры перемешивания и циркуляции вод"},
+  {n:"Фитопланктон", d:"O", def:"Микроскопические водоросли в океане"},
+  {n:"Морские местообитания и биоразнообразие", d:"O", def:"Характеристики морских экосистем и видового состава"},
+  {n:"Поток тепла через поверхность океана", d:"O", def:"Обмен теплом между океаном и атмосферой"},
+  {n:"Напряжение трения на поверхности океана", d:"O", def:"Передача импульса от ветра к водной поверхности"},
+
+  {n:"Речной сток", d:"T", def:"Объём воды, проходящий через речное русло"},
+  {n:"Использование воды", d:"T", def:"Забор и потребление воды человеком"},
+  {n:"Подземные воды", d:"T", def:"Запасы и уровень грунтовых вод"},
+  {n:"Озёра", d:"T", def:"Уровень, площадь и состояние озёр"},
+  {n:"Снежный покров", d:"T", def:"Площадь и глубина снега на суше"},
+  {n:"Ледники и ледниковые шапки", d:"T", def:"Масса и площадь горных ледников"},
+  {n:"Ледниковые щиты", d:"T", def:"Крупные покровные ледники (Гренландия, Антарктида)"},
+  {n:"Многолетняя мерзлота", d:"T", def:"Температура и распространение мёрзлых грунтов"},
+  {n:"Альбедо", d:"T", def:"Отражательная способность земной поверхности"},
+  {n:"Почвенная влага", d:"T", def:"Содержание воды в верхнем слое почвы"},
+  {n:"Наземный покров (тип растительности)", d:"T", def:"Классификация поверхности суши и растительности"},
+  {n:"ФАПАР", d:"T", def:"Доля поглощённой фотосинтетически активной радиации"},
+  {n:"Индекс листовой поверхности", d:"T", def:"Площадь листьев на единицу поверхности почвы"},
+  {n:"Надземная биомасса", d:"T", def:"Масса растительности выше поверхности почвы"},
+  {n:"Почвенный углерод", d:"T", def:"Запасы углерода в почве"},
+  {n:"Пожары", d:"T", def:"Площадь и интенсивность природных пожаров"},
+  {n:"Температура поверхности суши", d:"T", def:"Температура верхнего слоя почвы и растительности"},
+  {n:"Испарение с суши", d:"T", def:"Поток воды из почвы и растительности в атмосферу"},
+  {n:"Запасы воды на суше", d:"T", def:"Общее содержание воды в почве, снеге, озёрах и подземных водах"},
+  {n:"Антропогенные потоки парниковых газов", d:"T", def:"Выбросы и поглощение парниковых газов в результате деятельности человека"}
+];
+
+const DOMAIN_NAME = {A:"Атмосфера", O:"Океан", T:"Суша"};
+const DOMAIN_ICO  = {A:"☁️", O:"🌊", T:"🏔️"};
+
+/* ---------- Состояние игры ---------- */
+let mode = "domain";
+let queue = [], idx = 0, score = 0, answers = [], locked = false;
+const app = document.getElementById('app');
+
+function shuffle(a){ const r=a.slice(); for(let i=r.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]];} return r; }
+
+function startScreen(){
+  app.innerHTML = `
+    <span class="badge">КЛИМАТОЛОГИЯ • ECV • ИГРА 2</span>
+    <h1>Сортировка 55 климатических переменных</h1>
+    <p class="sub">Два режима на выбор. В каждом — все 55 переменных, порядок случайный. После ответа — пояснение.</p>
+    <div style="display:grid;gap:10px;margin-top:12px;">
+      <button class="main start-btn" onclick="startGame('domain')">Режим 1: Отнести к домену (Атмосфера / Океан / Суша)</button>
+      <button class="ghost start-btn" onclick="startGame('definition')">Режим 2: Сопоставить с определением (4 варианта)</button>
+    </div>
+  `;
+}
+
+function startGame(m){
+  mode = m;
+  queue = shuffle(ECV.slice());
+  idx = 0; score = 0; answers = [];
+  renderQuestion();
+}
+
+function renderQuestion(){
+  locked = false;
+  const item = queue[idx];
+  const total = queue.length;
+
+  if(mode === "domain"){
+    app.innerHTML = `
+      <span class="badge">ВОПРОС ${idx+1} ИЗ ${total}<span class="mode-badge">Домен</span></span>
+      <div class="bar"><i style="width:${(idx/total)*100}%"></i></div>
+      <div class="meta"><span>Счёт: ${score}</span><span>ECV • 55 переменных</span></div>
+      <div class="prompt-card">
+        <div class="name">${item.n}</div>
+        <div class="def">${item.def}</div>
+      </div>
+      <div class="domains" id="domains">
+        ${["A","O","T"].map(d => `
+          <button class="domain" data-d="${d}" onclick="chooseDomain('${d}')">
+            <span class="ico">${DOMAIN_ICO[d]}</span>
+            <span>${DOMAIN_NAME[d]}</span>
+          </button>`).join("")}
+      </div>
+      <div class="feedback" id="fb"></div>
+      <div class="nav">
+        <button class="ghost" onclick="startScreen()">← В меню</button>
+        <button class="main" id="next" disabled onclick="nextQuestion()">Далее →</button>
+      </div>
+    `;
+  } else {
+    const wrong = shuffle(ECV.filter(x => x.n !== item.n)).slice(0,3);
+    const opts = shuffle([item, ...wrong]);
+    app.innerHTML = `
+      <span class="badge">ВОПРОС ${idx+1} ИЗ ${total}<span class="mode-badge">Определение</span></span>
+      <div class="bar"><i style="width:${(idx/total)*100}%"></i></div>
+      <div class="meta"><span>Счёт: ${score}</span><span>ECV • 55 переменных</span></div>
+      <div class="prompt-card">
+        <div class="name">${item.n}</div>
+      </div>
+      <div class="opts" id="opts" style="display:grid;gap:9px;">
+        ${opts.map(o => `<button class="opt" onclick="chooseDefinition(this, '${escapeAttr(o.def)}', '${escapeAttr(item.def)}')">${o.def}</button>`).join("")}
+      </div>
+      <div class="feedback" id="fb"></div>
+      <div class="nav">
+        <button class="ghost" onclick="startScreen()">← В меню</button>
+        <button class="main" id="next" disabled onclick="nextQuestion()">Далее →</button>
+      </div>
+    `;
+  }
+}
+
+function escapeAttr(s){ return s.replace(/'/g, "\\'"); }
+
+function chooseDomain(d){
+  if(locked) return;
+  locked = true;
+  const item = queue[idx];
+  const ok = d === item.d;
+
+  document.querySelectorAll('#domains button').forEach(b => {
+    b.disabled = true;
+    if(b.dataset.d === item.d) b.classList.add('correct');
+  });
+  if(!ok){
+    const btn = document.querySelector(`#domains button[data-d="${d}"]`);
+    if(btn) btn.classList.add('wrong');
+  } else score++;
+
+  answers.push({q:item.n, correct:DOMAIN_NAME[item.d], chosen:DOMAIN_NAME[d], ok});
+
+  const fb = document.getElementById('fb');
+  fb.className = 'feedback show ' + (ok ? 'good' : 'bad');
+  fb.innerHTML = (ok ? '<b>Верно!</b> ' : `<b>Неверно.</b> Правильный домен: «${DOMAIN_NAME[item.d]}».<br>`)
+    + `«${item.n}» — ${item.def.toLowerCase()}.`;
+
+  document.getElementById('next').disabled = false;
+}
+
+function chooseDefinition(btn, chosenDef, correctDef){
+  if(locked) return;
+  locked = true;
+  const ok = chosenDef === correctDef;
+
+  document.querySelectorAll('#opts button').forEach(b => {
+    b.disabled = true;
+    if(b.textContent === correctDef) b.classList.add('correct');
+  });
+  if(!ok) btn.classList.add('wrong'); else score++;
+
+  const item = queue[idx];
+  answers.push({q:item.n, correct:correctDef, chosen:chosenDef, ok});
+
+  const fb = document.getElementById('fb');
+  fb.className = 'feedback show ' + (ok ? 'good' : 'bad');
+  fb.innerHTML = (ok ? '<b>Верно!</b> ' : `<b>Неверно.</b> Правильное определение: «${correctDef}».<br>`)
+    + `Домен переменной: ${DOMAIN_NAME[item.d]}.`;
+
+  document.getElementById('next').disabled = false;
+}
+
+function nextQuestion(){
+  idx++;
+  if(idx >= queue.length) renderResult();
+  else renderQuestion();
+}
+
+function renderResult(){
+  const total = queue.length;
+  const pct = Math.round(score/total*100);
+  let verdict = pct>=90 ? 'Отлично! Все 55 переменных усвоены.' :
+                pct>=70 ? 'Хорошо, но часть переменных стоит повторить.' :
+                pct>=50 ? 'Базовое знание есть, нужна доработка.' :
+                          'Стоит вернуться к перечню ECV и разобрать его заново.';
+  const review = answers.map(a => `
+    <div class="review-item">
+      <span class="${a.ok?'ok-mark':'bad-mark'}">${a.ok?'✓':'✗'}</span>
+      <b>${a.q}</b><br>Правильно: ${a.correct}${a.ok?'':`<br>Ваш ответ: ${a.chosen}`}
+    </div>`).join('');
+
+  app.innerHTML = `
+    <span class="badge">РЕЗУЛЬТАТ<span class="mode-badge">${mode==='domain'?'Домен':'Определение'}</span></span>
+    <h1>Игра завершена</h1>
+    <div class="score">${score} из ${total} (${pct}%)</div>
+    <p class="sub">${verdict}</p>
+    <div class="bar"><i style="width:${pct}%"></i></div>
+    <div class="review">${review}</div>
+    <div class="nav">
+      <button class="ghost" onclick="startScreen()">← В меню</button>
+      <button class="main" onclick="startGame('${mode}')">Пройти ещё раз</button>
+    </div>
+  `;
+}
+
+startScreen();
+</script>
+</body>
+</html>

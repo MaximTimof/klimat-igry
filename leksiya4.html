@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Викторина: Радиация в атмосфере</title>
+<style>
+  :root{--bg1:#07231f;--bg2:#0d3b33;--card:#10423a;--card2:#0b2f29;--accent:#f2a65a;--accent2:#ffd166;--ok:#4ade80;--bad:#ff6b6b;--text:#f3fbf7;--muted:#9fd3c7;}
+  *{box-sizing:border-box;}
+  body{
+    margin:0;min-height:100vh;font-family:'Segoe UI',Roboto,Arial,sans-serif;
+    background:radial-gradient(circle at 80% 10%,#145a4d 0%,var(--bg1) 60%);
+    color:var(--text);display:flex;align-items:center;justify-content:center;padding:16px;
+    -webkit-text-size-adjust:100%;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+  }
+  .wrap{width:100%;max-width:840px;}
+  .card{background:linear-gradient(160deg,var(--card),var(--card2));border:1px solid #1f6b5c;border-radius:20px;padding:26px 24px;box-shadow:0 20px 55px rgba(0,0,0,.55);}
+  h1{font-size:1.45rem;margin:0 0 6px;line-height:1.25;color:#fff7e6;}
+  .sub{color:var(--muted);font-size:.93rem;margin-bottom:16px;line-height:1.45;}
+  .badge{display:inline-block;background:#1a5a4d;color:var(--accent2);font-size:.72rem;padding:3px 10px;border-radius:99px;margin-bottom:8px;letter-spacing:.04em;}
+  .bar{height:8px;background:#08251f;border-radius:99px;overflow:hidden;margin-bottom:14px;}
+  .bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .3s;}
+  .meta{display:flex;justify-content:space-between;font-size:.83rem;color:var(--muted);margin-bottom:12px;flex-wrap:wrap;gap:6px;}
+  .q{font-size:1.1rem;font-weight:600;margin-bottom:14px;line-height:1.45;color:#fff;}
+  .opts{display:grid;gap:10px;}
+  button.opt{text-align:left;padding:13px 16px;border-radius:12px;cursor:pointer;background:#0a2c25;color:var(--text);border:1px solid #1f6b5c;font-size:.97rem;transition:.15s;font-family:inherit;line-height:1.4;}
+  button.opt:hover:not(:disabled){background:#123d33;border-color:var(--accent);transform:translateX(2px);}
+  button.opt:active:not(:disabled){transform:scale(.99);}
+  button.opt:disabled{cursor:default;opacity:.88;}
+  button.opt.correct{background:rgba(74,222,128,.16);border-color:var(--ok);}
+  button.opt.wrong{background:rgba(255,107,107,.16);border-color:var(--bad);}
+  .feedback{margin-top:14px;padding:12px 15px;border-radius:12px;font-size:.92rem;line-height:1.5;display:none;}
+  .feedback.show{display:block;}
+  .feedback.good{background:rgba(74,222,128,.10);border-left:4px solid var(--ok);}
+  .feedback.bad{background:rgba(255,107,107,.10);border-left:4px solid var(--bad);}
+  .nav{margin-top:18px;display:flex;justify-content:flex-end;}
+  button.main{padding:12px 26px;border-radius:12px;border:none;cursor:pointer;font-size:.97rem;font-weight:700;background:linear-gradient(135deg,var(--accent),#d97f3a);color:#1a0f05;font-family:inherit;transition:.15s;}
+  button.main:hover{filter:brightness(1.1);}
+  button.main:active:not(:disabled){transform:scale(.98);}
+  button.main:disabled{opacity:.4;cursor:not-allowed;}
+  .start-btn{width:100%;margin-top:10px;padding:15px;font-size:1.05rem;}
+  .score{font-size:1.35rem;font-weight:800;color:var(--accent2);margin:8px 0 4px;}
+  .review{margin-top:14px;max-height:260px;overflow:auto;border-top:1px solid #1f6b5c;padding-top:10px;}
+  .review-item{font-size:.86rem;padding:7px 0;border-bottom:1px dashed #1f6b5c;color:var(--muted);line-height:1.35;}
+  .review-item b{color:var(--text);}
+  .ok-mark{color:var(--ok);}.bad-mark{color:var(--bad);}
+  math{font-size:1.06em;color:#fff8ec;}
+  .formula{display:inline-block;margin:4px 0;padding:3px 8px;background:rgba(242,166,90,.12);border-radius:7px;}
+
+  /* Адаптив под узкие экраны (телефоны) */
+  @media (max-width:520px){
+    body{padding:12px;}
+    .card{padding:18px 14px;}
+    h1{font-size:1.2rem;}
+    .sub{font-size:.86rem;}
+    .q{font-size:1rem;}
+    button.opt{font-size:.93rem;padding:12px 13px;}
+    button.main{padding:11px 18px;font-size:.93rem;}
+    .nav{justify-content:stretch;}
+    .nav button.main{width:100%;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap"><div class="card" id="app"></div></div>
+<script>
+const LAW_DECAY='<span class="formula"><math xmlns="http://www.w3.org/1998/Math/MathML"><mi>I</mi><mo stretchy="false">(</mo><mi>l</mi><mo stretchy="false">)</mo><mo>=</mo><msub><mi>I</mi><mn>0</mn></msub><msup><mi>e</mi><mrow><mo>−</mo><msub><mi>k</mi><mi>λ</mi></msub><mi>l</mi></mrow></msup></math></span>';
+const CONSERV='<span class="formula"><math xmlns="http://www.w3.org/1998/Math/MathML"><mi>R</mi><mo>+</mo><mi>T</mi><mo>+</mo><mi>A</mi><mo>=</mo><mi>Q</mi></math></span>';
+const SUMM='<span class="formula"><math xmlns="http://www.w3.org/1998/Math/MathML"><mi>Q</mi><mo>=</mo><mi>S</mi><mi>sin</mi><mo>⁡</mo><mi>h</mi><mo>+</mo><mi>D</mi></math></span>';
+const QUESTIONS=[
+{q:"Что называется атмосферной радиацией?",opts:["Электромагнитное излучение в атмосфере","Только видимый свет","Только солнечный ветер","Только тепловое излучение Земли"],correct:0,explain:"Электромагнитное излучение в атмосфере называется атмосферной радиацией."},
+{q:"Какие тела испускают радиацию?",opts:["Все тела с температурой выше нуля по Кельвину","Только тела с температурой выше 1000 К","Только Солнце","Только тела, отражающие свет"],correct:0,explain:"Все тела с T > 0 К испускают радиацию."},
+{q:"Что происходит с телом, испускающим радиацию?",opts:["Оно охлаждается: тепловая энергия переходит в лучистую","Оно нагревается","Его температура не меняется","Оно поглощает больше, чем излучает"],correct:0,explain:"Тело, испускающее радиацию, охлаждается."},
+{q:"В каком состоянии находится Земля относительно тепла и излучения?",opts:["В состоянии теплового и лучистого равновесия","В состоянии постоянного нагрева","В состоянии постоянного охлаждения","Равновесие отсутствует"],correct:0,explain:"Приход тепла от Солнца уравновешивается его потерей в космос."},
+{q:"Сколько прямой солнечной радиации поглощается в атмосфере?",opts:["Около 23%","Около 50%","Около 5%","Около 80%"],correct:0,explain:"В атмосфере поглощается около 23% прямой солнечной радиации."},
+{q:"Какой газ поглощает только ультрафиолетовую часть спектра?",opts:["Азот","Озон","Углекислый газ","Водяной пар"],correct:0,explain:"Азот поглощает только ультрафиолетовую часть спектра."},
+{q:"Какую область спектра поглощает углекислый газ?",opts:["Инфракрасную","Только ультрафиолетовую","Только видимую","Рентгеновскую"],correct:0,explain:"CO₂ поглощает инфракрасную область."},
+{q:"Что такое рассеяние солнечной радиации?",opts:["Преобразование части прямой радиации в радиацию, идущую по всем направлениям","Полное поглощение радиации","Отражение радиации от поверхности","Прохождение радиации без изменений"],correct:0,explain:"Рассеяние — преобразование параллельных лучей в радиацию по всем направлениям."},
+{q:"Как формулируется закон Рэлея для рассеяния?",opts:["Рассеяние обратно пропорционально четвёртой степени длины волны","Рассеяние пропорционально длине волны","Рассеяние не зависит от длины волны","Рассеяние пропорционально квадрату температуры"],correct:0,explain:"Рассеяние ∝ λ⁻⁴."},
+{q:"Почему небо имеет синюю окраску?",opts:["Энергия видимого спектра при рассеянии относится к фиолетовой и синей области","Потому что океан синий","Потому что атмосфера поглощает красный цвет","Потому что Солнце синее"],correct:0,explain:"Фиолетовые и синие лучи рассеиваются сильнее всего."},
+{q:"Как записывается закон сохранения энергии для слоя атмосферы?",opts:[CONSERV,"R − T + A = Q","R·T·A = Q","R + T = A"],correct:0,explain:"R + T + A = Q."},
+{q:"Как записывается суммарная солнечная радиация?",opts:[SUMM,"Q = S − D","Q = S·D","Q = D/S"],correct:0,explain:"Q = S·sin h + D."},
+{q:"Что такое альбедо?",opts:["Отношение пришедшего потока радиации к уходящему","Отношение поглощённой радиации к пришедшей","Скорость нагрева поверхности","Доля рассеянной радиации"],correct:0,explain:"Альбедо — отношение пришедшего потока к уходящему."},
+{q:"Какое альбедо у свежего снега, грязного снега, чернозёма и вод океана?",opts:["70%, 40%, 10%, 5%","10%, 20%, 70%, 90%","100%, 50%, 0%, 50%","У всех одинаково"],correct:0,explain:"Снег 70%, грязный снег 40%, чернозём 10%, океан 5%."},
+{q:"Какой закон описывает ослабление радиации в атмосфере?",opts:[LAW_DECAY,"I = I₀ + kl","I = I₀·e^(+kl)","I = kl"],correct:0,explain:"I(l) = I₀·e^(−kλl)."},
+{q:"С излучением абсолютно чёрного тела при какой температуре сопоставима солнечная радиация?",opts:["Около 6000 К, до 3 мкм","Около 273 К, до 100 мкм","Около 3000 К, до 10 мкм","Около 100 К, до 1 мм"],correct:0,explain:"Солнечная радиация ~6000 К, до 3 мкм."},
+{q:"Что такое окно прозрачности атмосферы?",opts:["Интервал 8–12 мкм, где радиацию не поглощает ничто, кроме озона","Интервал 0,4–0,76 мкм","Полоса 15 мкм, где поглощает CO₂","Область, где поглощает азот"],correct:0,explain:"Окно прозрачности — 8–12 мкм."},
+{q:"При какой длине волны работает поглощение CO₂, перекрывающее окно прозрачности?",opts:["15 мкм","8 мкм","3 мкм","0,5 мкм"],correct:0,explain:"Поглощение CO₂ — 15 мкм."},
+{q:"Что такое встречное и эффективное излучение?",opts:["Встречное — атмосферная радиация, достигающая поверхности; эффективное — разность между земным и встречным","Встречное — отражённая радиация; эффективное — поглощённая","Встречное — солнечная радиация; эффективное — рассеянная","Это одно и то же"],correct:0,explain:"Встречное — от атмосферы к поверхности; эффективное — E_s − E_a."}
+];
+let order=[],idx=0,score=0,answers=[],locked=false;
+const app=document.getElementById('app');
+function shuffle(a){const r=a.slice();for(let i=r.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]];}return r;}
+function startScreen(){app.innerHTML=`<span class="badge">КЛИМАТОЛОГИЯ • РАДИАЦИЯ В АТМОСФЕРЕ</span><h1>Радиация в атмосфере</h1><p class="sub">19 вопросов по лекции. Вопросы и варианты перемешиваются. Формулы через MathML.</p><button class="main start-btn" onclick="startGame()">Начать викторину</button>`;}
+function startGame(){order=shuffle(QUESTIONS.map((_,i)=>i));idx=0;score=0;answers=[];renderQuestion();}
+function renderQuestion(){
+  locked=false;
+  const item=QUESTIONS[order[idx]];
+  const opts=shuffle(item.opts.map((t,i)=>({t,i})));
+  app.innerHTML=`<span class="badge">ВОПРОС ${idx+1} ИЗ ${order.length}</span><div class="bar"><i style="width:${(idx/order.length)*100}%"></i></div><div class="meta"><span>Счёт: ${score}</span><span>Радиация в атмосфере</span></div><div class="q">${item.q}</div><div class="opts" id="opts"></div><div class="feedback" id="fb"></div><div class="nav"><button class="main" id="next" disabled onclick="nextQuestion()">Далее →</button></div>`;
+  const box=document.getElementById('opts');
+  opts.forEach(o=>{
+    const b=document.createElement('button');
+    b.className='opt';
+    b.innerHTML=o.t;
+    b.dataset.i=o.i;          // сохраняем исходный индекс
+    b.onclick=()=>choose(b,o.i,item);
+    box.appendChild(b);
+  });
+}
+function choose(btn,chosenIdx,item){
+  if(locked)return;
+  locked=true;
+  const ok=chosenIdx===item.correct;
+  document.querySelectorAll('#opts button').forEach(b=>{
+    b.disabled=true;
+    if(parseInt(b.dataset.i,10)===item.correct) b.classList.add('correct');
+  });
+  if(!ok)btn.classList.add('wrong');else score++;
+  answers.push({q:item.q,correct:item.opts[item.correct],chosen:item.opts[chosenIdx],ok});
+  const fb=document.getElementById('fb');
+  fb.className='feedback show '+(ok?'good':'bad');
+  fb.innerHTML=(ok?'<b>Верно!</b> ':`<b>Неверно.</b> Правильный ответ:<br>${item.opts[item.correct]}<br><br>`)+item.explain;
+  document.getElementById('next').disabled=false;
+  document.getElementById('next').textContent=(idx===order.length-1)?'Показать результат →':'Далее →';
+}
+function nextQuestion(){idx++;if(idx>=order.length)renderResult();else renderQuestion();}
+function renderResult(){const total=order.length;const pct=Math.round(score/total*100);let verdict=pct>=90?'Отлично! Радиация в атмосфере усвоена.':pct>=70?'Хорошо, но часть деталей стоит повторить.':pct>=50?'Базовое понимание есть, нужна доработка.':'Стоит вернуться к лекции и разобрать тему заново.';const review=answers.map(a=>`<div class="review-item"><span class="${a.ok?'ok-mark':'bad-mark'}">${a.ok?'✓':'✗'}</span><b>${a.q}</b><br>Правильно: ${a.correct}${a.ok?'':`<br>Ваш ответ: ${a.chosen}`}</div>`).join('');app.innerHTML=`<span class="badge">РЕЗУЛЬТАТ</span><h1>Викторина завершена</h1><div class="score">${score} из ${total} (${pct}%)</div><p class="sub">${verdict}</p><div class="bar"><i style="width:${pct}%"></i></div><div class="review">${review}</div><div class="nav"><button class="main" onclick="startScreen()">Пройти ещё раз</button></div>`;}
+startScreen();
+</script>
+</body>
+</html>

@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Три классификации климата: Кёппен, Алисов, Будыко</title>
+<style>
+  :root{
+    --bg1:#0b1d2e; --bg2:#12344a; --card:#143b52; --card2:#0c2637;
+    --koppen:#7cc4ff; --alisov:#8ce99a; --budyko:#ffd166;
+    --ok:#2ecc71; --bad:#ff6b6b; --text:#f2fbff; --muted:#9cc3cf;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; min-height:100vh; font-family:'Segoe UI',Roboto,Arial,sans-serif;
+    background:radial-gradient(circle at 80% 0%, #1b4f5e 0%, var(--bg1) 60%);
+    color:var(--text); padding:16px; display:flex; justify-content:center;
+    -webkit-text-size-adjust:100%;
+    touch-action:manipulation;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .wrap{width:100%; max-width:900px;}
+  .card{
+    background:linear-gradient(160deg,var(--card),var(--card2));
+    border:1px solid #2c6474; border-radius:20px; padding:24px 20px;
+    box-shadow:0 20px 55px rgba(0,0,0,.55);
+  }
+  h1{font-size:1.4rem; margin:0 0 6px; color:#eaffff; line-height:1.25;}
+  .sub{color:var(--muted); font-size:.9rem; margin-bottom:16px; line-height:1.45;}
+  .badge{display:inline-block; background:#1f5160; color:#ffd166; font-size:.72rem; padding:3px 10px; border-radius:99px; margin-bottom:8px; letter-spacing:.04em;}
+  .bar{height:8px; background:#071820; border-radius:99px; overflow:hidden; margin-bottom:12px;}
+  .bar > i{display:block; height:100%; width:0; background:linear-gradient(90deg,var(--koppen),var(--alisov),var(--budyko)); transition:width .3s;}
+  .meta{display:flex; justify-content:space-between; font-size:.84rem; color:var(--muted); margin-bottom:12px; flex-wrap:wrap; gap:6px;}
+
+  .prompt{
+    background:#0d2731; border:1px solid #2c6474; border-radius:14px;
+    padding:22px 16px; text-align:center; font-size:1.05rem; line-height:1.45;
+    font-weight:600; min-height:96px; display:flex; align-items:center; justify-content:center;
+  }
+  .cats{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:14px;}
+  button.cat{
+    padding:18px 10px; border-radius:14px; border:2px solid #2c6474; cursor:pointer;
+    background:#0d2731; color:var(--text); font-size:.95rem; font-weight:700;
+    transition:.15s; font-family:inherit; line-height:1.25; -webkit-tap-highlight-color:transparent;
+  }
+  button.cat[data-id="koppen"]:hover:not(:disabled){border-color:var(--koppen); background:#123a52;}
+  button.cat[data-id="alisov"]:hover:not(:disabled){border-color:var(--alisov); background:#123f33;}
+  button.cat[data-id="budyko"]:hover:not(:disabled){border-color:var(--budyko); background:#3a3012;}
+  button.cat:active:not(:disabled){transform:scale(.98);}
+  button.cat:disabled{cursor:default; opacity:.85;}
+  button.cat.correct{border-color:var(--ok); background:rgba(46,204,113,.16);}
+  button.cat.wrong{border-color:var(--bad); background:rgba(255,107,107,.16);}
+
+  .feedback{margin-top:14px; padding:12px 14px; border-radius:12px; font-size:.92rem; line-height:1.5; display:none;}
+  .feedback.show{display:block;}
+  .feedback.good{background:rgba(46,204,113,.10); border-left:4px solid var(--ok);}
+  .feedback.bad{background:rgba(255,107,107,.10); border-left:4px solid var(--bad);}
+
+  .nav{margin-top:18px; display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap;}
+  button.main{
+    padding:12px 26px; border-radius:12px; border:none; cursor:pointer; font-size:.97rem; font-weight:700;
+    background:linear-gradient(135deg,var(--koppen),#4aa3e0); color:#062019; font-family:inherit; transition:.15s;
+    -webkit-tap-highlight-color:transparent;
+  }
+  button.main:hover{filter:brightness(1.1);}
+  button.main:active:not(:disabled){transform:scale(.98);}
+  button.main:disabled{opacity:.4; cursor:not-allowed;}
+  button.ghost{
+    padding:12px 22px; border-radius:12px; cursor:pointer; font-size:.92rem; font-weight:600;
+    background:transparent; color:var(--budyko); border:1px solid var(--budyko); font-family:inherit;
+  }
+  button.ghost:hover{background:rgba(255,209,102,.10);}
+  .start-btn{width:100%; margin-top:10px; padding:15px; font-size:1.05rem;}
+  .score{font-size:1.35rem; font-weight:800; color:var(--budyko); margin:8px 0 4px;}
+  .review{margin-top:14px; max-height:260px; overflow:auto; border-top:1px solid #2c6474; padding-top:10px;}
+  .review-item{font-size:.86rem; padding:7px 0; border-bottom:1px dashed #2c6474; color:var(--muted); line-height:1.35;}
+  .review-item b{color:var(--text);}
+  .ok-mark{color:var(--ok);} .bad-mark{color:var(--bad);}
+  .legend{display:flex; gap:14px; flex-wrap:wrap; font-size:.78rem; color:var(--muted); margin-top:10px;}
+  .legend span::before{content:""; display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:5px;}
+  .legend .l-k::before{background:var(--koppen);}
+  .legend .l-a::before{background:var(--alisov);}
+  .legend .l-b::before{background:var(--budyko);}
+
+  /* Адаптив под узкие экраны (телефоны) */
+  @media (max-width:520px){
+    body{ padding:12px; }
+    .card{ padding:18px 14px; }
+    h1{ font-size:1.2rem; }
+    .sub{ font-size:.85rem; }
+    .prompt{ font-size:.98rem; padding:18px 12px; min-height:80px; }
+    .cats{ grid-template-columns:1fr; gap:8px; }
+    button.cat{ padding:14px 12px; font-size:.95rem; }
+    .nav{ gap:8px; }
+    button.main, button.ghost{ padding:11px 18px; font-size:.92rem; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap"><div class="card" id="app"></div></div>
+
+<script>
+/* ============================================================
+   Три классификации: Кёппен–Гейгер, Алисов, Будыко
+   ============================================================ */
+const CATS = [
+  {id:"koppen", label:"Кёппен–Гейгер"},
+  {id:"alisov", label:"Алисов"},
+  {id:"budyko", label:"Будыко"}
+];
+
+const ITEMS = [
+  // Кёппен–Гейгер
+  {t:"Эмпирическая классификация по температуре и осадкам, привязанная к типам растительности", c:"koppen",
+   e:"Кёппен–Гейгер — эмпирическая классификация: температура и осадки, привязка к растительности."},
+  {t:"Основные группы A (тропические), B (сухие), C (умеренные), D (континентальные), E (полярные)", c:"koppen",
+   e:"Буквенные группы A, B, C, D, E — основа классификации Кёппена."},
+  {t:"Международно унифицированная классификация", c:"koppen",
+   e:"Кёппен–Гейгер — международно унифицированная; Алисов распространён в России и странах бывшего СССР."},
+  {t:"Четыре подтипа тропического климата: дождливый, муссонный, летний дождливый, зимний дождливый", c:"koppen",
+   e:"В классификации Кёппена выделяются четыре подтипа тропического климата."},
+  {t:"Три субтропических климата: дождливый, летний дождливый и зимний дождливый — средиземноморский", c:"koppen",
+   e:"Субтропические типы по Кёппену: дождливый, летний дождливый, зимний дождливый (средиземноморский)."},
+  {t:"Два типа умеренных климатов — морской и континентальный", c:"koppen",
+   e:"Умеренные климаты по Кёппену: морской и континентальный."},
+
+  // Алисов
+  {t:"Генетическая классификация: по воздушным массам и их сезонной смене", c:"alisov",
+   e:"Алисов — генетическая классификация по воздушным массам и их сезонной смене."},
+  {t:"Четыре типа воздушных масс: экваториальные, тропические, умеренные, арктические и антарктические", c:"alisov",
+   e:"Четыре типа воздушных масс — основа поясов Алисова."},
+  {t:"Переходные пояса: субэкваториальный, субтропический, субарктический и субантарктический", c:"alisov",
+   e:"Переходные пояса Алисова — с сезонной сменой воздушных масс."},
+  {t:"Внутри каждого пояса четыре подтипа: континентальный, океанический и два переходных — западных и восточных побережий", c:"alisov",
+   e:"Четыре подтипа в каждом поясе; западные и восточные побережья различаются из-за океанической циркуляции."},
+  {t:"Всего 28 подтипов климатов в каждом полушарии", c:"alisov",
+   e:"7 поясов × 4 подтипа = 28 подтипов в каждом полушарии."},
+  {t:"Распространена в России, странах бывшего СССР и частично в Европе", c:"alisov",
+   e:"Классификация Алисова распространена в России и странах бывшего СССР."},
+
+  // Будыко
+  {t:"Основана на соотношении тепла и влаги: радиационный баланс и радиационный индекс сухости", c:"budyko",
+   e:"Будыко и Григорьев положили в основу соотношение тепла и влаги."},
+  {t:"Радиационный индекс сухости K = R / (L·r)", c:"budyko",
+   e:"K = R/(L·r), где R — радиационный баланс, L — скрытая теплота парообразования, r — осадки."},
+  {t:"Градации увлажнения: K < 0,45 — избыточно влажный; 0,45–1,00 — влажный; 1,00–3,00 — недостаточно влажный; > 3,0 — сухой", c:"budyko",
+   e:"Четыре градации увлажнения по радиационному индексу сухости."},
+  {t:"Периодический закон географической зональности: повторение однотипных зон в разных поясах при сходном соотношении тепла и влаги", c:"budyko",
+   e:"Закон Григорьева–Будыко о периодической зональности."},
+  {t:"Связь климата с природными зонами: при K ≈ 1 — лесостепь и лиственные леса, при K > 3 — пустыни", c:"budyko",
+   e:"По Будыко, соотношение тепла и влаги определяет тип природной зоны."},
+  {t:"Температурные градации тёплого периода: очень холодный, холодный, умеренно тёплый, тёплый, очень тёплый", c:"budyko",
+   e:"Градации по сумме активных температур выше 10 °C."}
+];
+
+/* ---------- Логика ---------- */
+let queue = [], idx = 0, score = 0, answers = [], locked = false;
+const app = document.getElementById('app');
+
+function shuffle(a){ const r=a.slice(); for(let i=r.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]];} return r; }
+
+function startScreen(){
+  app.innerHTML = `
+    <span class="badge">КЛИМАТОЛОГИЯ • ТРИ КЛАССИФИКАЦИИ</span>
+    <h1>Кёппен–Гейгер, Алисов, Будыко</h1>
+    <p class="sub">18 утверждений. Отнесите каждое к одной из трёх классификаций: Кёппен–Гейгер (эмпирическая, международная), Алисов (генетическая, по воздушным массам), Будыко (по соотношению тепла и влаги). После ответа — пояснение. Порядок карточек случайный.</p>
+    <div class="legend">
+      <span class="l-k">Кёппен–Гейгер</span>
+      <span class="l-a">Алисов</span>
+      <span class="l-b">Будыко</span>
+    </div>
+    <button class="main start-btn" onclick="startGame()">Начать тренажёр</button>
+  `;
+}
+
+function startGame(){
+  queue = shuffle(ITEMS.slice());
+  idx = 0; score = 0; answers = [];
+  renderItem();
+}
+
+function renderItem(){
+  locked = false;
+  const item = queue[idx];
+
+  app.innerHTML = `
+    <span class="badge">КАРТОЧКА ${idx+1} ИЗ ${queue.length}</span>
+    <div class="bar"><i style="width:${(idx/queue.length)*100}%"></i></div>
+    <div class="meta"><span>Верно: ${score}</span><span>Три классификации</span></div>
+    <div class="prompt">${item.t}</div>
+    <div class="cats" id="cats">
+      ${CATS.map(c => `<button class="cat" data-id="${c.id}" onclick="choose('${c.id}')">${c.label}</button>`).join('')}
+    </div>
+    <div class="feedback" id="fb"></div>
+    <div class="nav">
+      <button class="ghost" onclick="startScreen()">← В меню</button>
+      <button class="main" id="next" disabled onclick="nextItem()">Далее →</button>
+    </div>
+  `;
+}
+
+function choose(catId){
+  if(locked) return;
+  locked = true;
+  const item = queue[idx];
+  const ok = catId === item.c;
+  const correctLabel = CATS.find(c => c.id === item.c).label;
+
+  document.querySelectorAll('#cats button').forEach(b => {
+    b.disabled = true;
+    if(b.dataset.id === item.c) b.classList.add('correct');
+    if(b.dataset.id === catId && !ok) b.classList.add('wrong');
+  });
+
+  if(ok) score++;
+  answers.push({t:item.t, correct:correctLabel, chosen:CATS.find(c=>c.id===catId).label, ok, e:item.e});
+
+  const fb = document.getElementById('fb');
+  fb.className = 'feedback show ' + (ok ? 'good' : 'bad');
+  fb.innerHTML = (ok ? '<b>Верно!</b> ' : `<b>Неверно.</b> Правильная классификация: «${correctLabel}».<br>`)
+    + item.e;
+
+  document.getElementById('next').disabled = false;
+  document.getElementById('next').textContent = (idx === queue.length-1) ? 'Показать результат →' : 'Далее →';
+}
+
+function nextItem(){
+  idx++;
+  if(idx >= queue.length) renderResult(); else renderItem();
+}
+
+function renderResult(){
+  const total = queue.length;
+  const pct = Math.round(score/total*100);
+  let verdict = pct>=90 ? 'Отлично! Все три классификации различаются уверенно.' :
+                pct>=70 ? 'Хорошо, но часть признаков стоит повторить.' :
+                pct>=50 ? 'Базовое понимание есть, нужна доработка.' :
+                          'Стоит вернуться к лекциям и разобрать классификации заново.';
+  const review = answers.map(a => `
+    <div class="review-item">
+      <span class="${a.ok?'ok-mark':'bad-mark'}">${a.ok?'✓':'✗'}</span>
+      <b>${a.t}</b><br>Классификация: ${a.correct}${a.ok?'':`<br>Ваш выбор: ${a.chosen}`}<br>${a.e}
+    </div>`).join('');
+
+  app.innerHTML = `
+    <span class="badge">РЕЗУЛЬТАТ</span>
+    <h1>Тренажёр завершён</h1>
+    <div class="score">${score} из ${total} (${pct}%)</div>
+    <p class="sub">${verdict}</p>
+    <div class="bar"><i style="width:${pct}%"></i></div>
+    <div class="review">${review}</div>
+    <div class="nav" style="justify-content:center; gap:10px;">
+      <button class="main" onclick="startGame()">Пройти ещё раз</button>
+      <button class="ghost" onclick="startScreen()">В меню</button>
+    </div>
+  `;
+}
+
+startScreen();
+</script>
+</body>
+</html>

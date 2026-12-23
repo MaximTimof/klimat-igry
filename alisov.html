@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Тренажёр: Классификация климатов Б.П. Алисова</title>
+<style>
+  :root{
+    --bg1:#0c2233; --bg2:#123a4d; --card:#154356; --card2:#0e2b3a;
+    --accent:#7ee0c3; --accent2:#f7d774; --ok:#8ce99a; --bad:#ff8a80;
+    --text:#f2fbff; --muted:#9cc3cf;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; min-height:100vh; font-family:'Segoe UI',Roboto,Arial,sans-serif;
+    background:radial-gradient(circle at 80% 0%, #1b4f5e 0%, var(--bg1) 60%);
+    color:var(--text); padding:16px; display:flex; justify-content:center;
+    -webkit-text-size-adjust:100%;
+    touch-action:manipulation;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .wrap{width:100%; max-width:980px;}
+  .card{
+    background:linear-gradient(160deg,var(--card),var(--card2));
+    border:1px solid #2c6474; border-radius:20px; padding:24px 22px;
+    box-shadow:0 20px 55px rgba(0,0,0,.55);
+  }
+  h1{font-size:1.45rem; margin:0 0 6px; color:#eaffff; line-height:1.25;}
+  .sub{color:var(--muted); font-size:.92rem; margin-bottom:16px; line-height:1.45;}
+  .badge{display:inline-block; background:#1f5160; color:var(--accent2); font-size:.72rem; padding:3px 10px; border-radius:99px; margin-bottom:8px; letter-spacing:.04em;}
+  .bar{height:8px; background:#071820; border-radius:99px; overflow:hidden; margin-bottom:12px;}
+  .bar > i{display:block; height:100%; width:0; background:linear-gradient(90deg,var(--accent),var(--accent2)); transition:width .3s;}
+  .meta{display:flex; justify-content:space-between; font-size:.84rem; color:var(--muted); margin-bottom:12px; flex-wrap:wrap; gap:6px;}
+
+  .prompt{
+    background:#0d2731; border:1px solid #2c6474; border-radius:14px;
+    padding:22px 18px; text-align:center; font-size:1.08rem; line-height:1.45;
+    font-weight:600; min-height:96px; display:flex; align-items:center; justify-content:center;
+  }
+  .cats{display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-top:14px;}
+  button.cat{
+    padding:16px 12px; border-radius:14px; border:2px solid #2c6474; cursor:pointer;
+    background:#0d2731; color:var(--text); font-size:.98rem; font-weight:600;
+    transition:.15s; font-family:inherit; line-height:1.3;
+  }
+  button.cat:hover:not(:disabled){border-color:var(--accent); background:#16414f; transform:translateY(-1px);}
+  button.cat:active:not(:disabled){transform:scale(.98);}
+  button.cat:disabled{cursor:default; opacity:.85;}
+  button.cat.correct{border-color:var(--ok); background:rgba(140,233,154,.16);}
+  button.cat.wrong{border-color:var(--bad); background:rgba(255,138,128,.16);}
+
+  .feedback{margin-top:14px; padding:12px 15px; border-radius:12px; font-size:.93rem; line-height:1.5; display:none;}
+  .feedback.show{display:block;}
+  .feedback.good{background:rgba(140,233,154,.10); border-left:4px solid var(--ok);}
+  .feedback.bad{background:rgba(255,138,128,.10); border-left:4px solid var(--bad);}
+
+  .nav{margin-top:18px; display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap;}
+  button.main{
+    padding:12px 26px; border-radius:12px; border:none; cursor:pointer; font-size:.97rem; font-weight:700;
+    background:linear-gradient(135deg,var(--accent),#3fa88d); color:#062019; font-family:inherit; transition:.15s;
+  }
+  button.main:hover{filter:brightness(1.1);}
+  button.main:active:not(:disabled){transform:scale(.98);}
+  button.main:disabled{opacity:.4; cursor:not-allowed;}
+  button.ghost{
+    padding:12px 22px; border-radius:12px; cursor:pointer; font-size:.92rem; font-weight:600;
+    background:transparent; color:var(--accent2); border:1px solid var(--accent2); font-family:inherit;
+  }
+  button.ghost:hover{background:rgba(247,215,116,.10);}
+  .start-btn{width:100%; margin-top:10px; padding:15px; font-size:1.05rem;}
+  .score{font-size:1.35rem; font-weight:800; color:var(--accent2); margin:8px 0 4px;}
+  .review{margin-top:14px; max-height:260px; overflow:auto; border-top:1px solid #2c6474; padding-top:10px;}
+  .review-item{font-size:.86rem; padding:7px 0; border-bottom:1px dashed #2c6474; color:var(--muted); line-height:1.35;}
+  .review-item b{color:var(--text);}
+  .ok-mark{color:var(--ok);} .bad-mark{color:var(--bad);}
+
+  /* Адаптив под узкие экраны (телефоны) */
+  @media (max-width:520px){
+    body{ padding:12px; }
+    .card{ padding:18px 14px; }
+    h1{ font-size:1.2rem; }
+    .sub{ font-size:.86rem; }
+    .prompt{ font-size:1rem; padding:18px 12px; min-height:80px; }
+    .cats{ grid-template-columns:1fr; gap:8px; }
+    button.cat{ padding:14px 12px; font-size:.95rem; }
+    .nav{ gap:8px; }
+    button.main, button.ghost{ padding:11px 18px; font-size:.92rem; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap"><div class="card" id="app"></div></div>
+
+<script>
+/* ============================================================
+   Тренажёр: Классификация климатов Б.П. Алисова
+   Студент относит утверждение к поясу или к принципам классификации.
+   ============================================================ */
+const CATS = [
+  {id:"prin",  label:"Принципы классификации"},
+  {id:"ekv",   label:"Экваториальный пояс"},
+  {id:"subekv",label:"Субэкваториальный пояс"},
+  {id:"trop",  label:"Тропический пояс"},
+  {id:"subтроп",label:"Субтропический пояс"},
+  {id:"umer",  label:"Умеренный пояс"},
+  {id:"subark",label:"Субарктический / субантарктический"},
+  {id:"arkt",  label:"Арктический / антарктический"}
+];
+
+const ITEMS = [
+  // Принципы классификации
+  {t:"Классификация Алисова — генетическая: по воздушным массам и их сезонной смене", c:"prin",
+   e:"Алисов выделяет климаты по господствующим воздушным массам и их сезонной смене, с учётом общей циркуляции атмосферы."},
+  {t:"Воздушных масс всего четыре типа: экваториальные, тропические, умеренные, арктические и антарктические", c:"prin",
+   e:"Основные пояса соответствуют четырём типам воздушных масс."},
+  {t:"Переходные пояса: субэкваториальный, субтропический, субарктический и субантарктический", c:"prin",
+   e:"Переходные пояса характеризуются сезонной сменой воздушных масс."},
+  {t:"Внутри каждого пояса выделяются четыре подтипа: континентальный, океанический и два переходных — западных и восточных побережий", c:"prin",
+   e:"Западные побережья отличаются от восточных из-за различий океанической циркуляции."},
+  {t:"Всего по классификации Алисова получается 28 подтипов климатов в каждом полушарии", c:"prin",
+   e:"7 поясов × 4 подтипа = 28 подтипов в каждом полушарии."},
+
+  // Экваториальный
+  {t:"Господствуют экваториальные воздушные массы круглый год", c:"ekv",
+   e:"В экваториальном поясе экваториальные воздушные массы господствуют весь год."},
+  {t:"Высокие температуры, обильные осадки, слабые ветры", c:"ekv",
+   e:"Экваториальный климат: жарко и влажно весь год, осадки конвективные."},
+  {t:"Восходящие движения воздуха и внутритропическая зона конвергенции", c:"ekv",
+   e:"ВЗК — восходящая ветвь ячейки Хедли, отсюда обильные осадки."},
+
+  // Субэкваториальный
+  {t:"Сезонная смена воздушных масс: летом экваториальные, зимой тропические", c:"subekv",
+   e:"В субэкваториальном поясе летом господствуют экваториальные массы, зимой — тропические."},
+  {t:"Характерны тропические муссоны: влажный и сухой сезоны", c:"subekv",
+   e:"Субэкваториальный климат — муссонный: влажный сезон летом, сухой зимой."},
+
+  // Тропический
+  {t:"Господствуют тропические воздушные массы", c:"trop",
+   e:"В тропическом поясе — тропические воздушные массы."},
+  {t:"Преобладают нисходящие движения воздуха, поэтому много пустынь", c:"trop",
+   e:"Нисходящая ветвь ячейки Хедли подавляет осадки — формируются пустыни."},
+  {t:"Характерны пассаты — устойчивые восточные ветры", c:"trop",
+   e:"Пассаты — ветры ячейки Хедли, характерны для тропического пояса."},
+
+  // Субтропический
+  {t:"Летом господствуют тропические массы, зимой — умеренные", c:"subтроп",
+   e:"В субтропическом поясе сезонная смена: летом тропические, зимой умеренные массы."},
+  {t:"Характерны субтропические антициклоны — Гавайский, Азорский", c:"subтроп",
+   e:"Субтропические антициклоны — области высокого давления над океанами."},
+  {t:"Климат западных побережий — средиземноморский (сухое лето, влажная зима)", c:"subтроп",
+   e:"Средиземноморский климат — один из подтипов субтропического пояса."},
+
+  // Умеренный
+  {t:"Господствуют умеренные воздушные массы круглый год", c:"umer",
+   e:"В умеренном поясе — умеренные воздушные массы."},
+  {t:"Характерны западные ветры умеренных широт и циклоны", c:"umer",
+   e:"Западные ветры и циклоны — характерная особенность умеренного пояса."},
+  {t:"Четыре сезона года, выраженная сезонность температур и осадков", c:"umer",
+   e:"Умеренный климат — с выраженной сезонностью."},
+
+  // Субарктический
+  {t:"Летом господствуют умеренные массы, зимой — арктические (антарктические)", c:"subark",
+   e:"Субарктический пояс — переходный: летом умеренные, зимой арктические массы."},
+  {t:"Характерны тундра и лесотундра", c:"subark",
+   e:"Субарктический климат — тундра и лесотундра."},
+
+  // Арктический
+  {t:"Господствуют арктические (антарктические) воздушные массы", c:"arkt",
+   e:"В арктическом и антарктическом поясах — арктические/антарктические массы."},
+  {t:"Низкие температуры, снег и лёд круглый год", c:"arkt",
+   e:"Арктический и антарктический климат — холодный, с снегом и льдом."},
+  {t:"Характерны полярные восточные ветры", c:"arkt",
+   e:"Полярные восточные ветры — ветры полярной ячейки."}
+];
+
+/* ---------- Логика ---------- */
+let queue = [], idx = 0, score = 0, answers = [], locked = false;
+const app = document.getElementById('app');
+
+function shuffle(a){ const r=a.slice(); for(let i=r.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]];} return r; }
+
+function startScreen(){
+  app.innerHTML = `
+    <span class="badge">КЛИМАТОЛОГИЯ • КЛАССИФИКАЦИЯ АЛИСОВА</span>
+    <h1>Классификация климатов Б.П. Алисова</h1>
+    <p class="sub">24 утверждения. Отнесите каждое к принципам классификации или к одному из семи поясов: экваториальный, субэкваториальный, тропический, субтропический, умеренный, субарктический/субантарктический, арктический/антарктический. После ответа — пояснение. Порядок карточек случайный.</p>
+    <button class="main start-btn" onclick="startGame()">Начать тренажёр</button>
+  `;
+}
+
+function startGame(){
+  queue = shuffle(ITEMS.slice());
+  idx = 0; score = 0; answers = [];
+  renderItem();
+}
+
+function renderItem(){
+  locked = false;
+  const item = queue[idx];
+
+  app.innerHTML = `
+    <span class="badge">КАРТОЧКА ${idx+1} ИЗ ${queue.length}</span>
+    <div class="bar"><i style="width:${(idx/queue.length)*100}%"></i></div>
+    <div class="meta"><span>Верно: ${score}</span><span>Классификация Алисова</span></div>
+    <div class="prompt">${item.t}</div>
+    <div class="cats" id="cats">
+      ${CATS.map(c => `<button class="cat" data-id="${c.id}" onclick="choose('${c.id}')">${c.label}</button>`).join('')}
+    </div>
+    <div class="feedback" id="fb"></div>
+    <div class="nav">
+      <button class="ghost" onclick="startScreen()">← В меню</button>
+      <button class="main" id="next" disabled onclick="nextItem()">Далее →</button>
+    </div>
+  `;
+}
+
+function choose(catId){
+  if(locked) return;
+  locked = true;
+  const item = queue[idx];
+  const ok = catId === item.c;
+  const correctLabel = CATS.find(c => c.id === item.c).label;
+
+  document.querySelectorAll('#cats button').forEach(b => {
+    b.disabled = true;
+    if(b.dataset.id === item.c) b.classList.add('correct');
+    if(b.dataset.id === catId && !ok) b.classList.add('wrong');
+  });
+
+  if(ok) score++;
+  answers.push({t:item.t, correct:correctLabel, chosen:CATS.find(c=>c.id===catId).label, ok, e:item.e});
+
+  const fb = document.getElementById('fb');
+  fb.className = 'feedback show ' + (ok ? 'good' : 'bad');
+  fb.innerHTML = (ok ? '<b>Верно!</b> ' : `<b>Неверно.</b> Правильный пояс: «${correctLabel}».<br>`)
+    + item.e;
+
+  document.getElementById('next').disabled = false;
+  document.getElementById('next').textContent = (idx === queue.length-1) ? 'Показать результат →' : 'Далее →';
+}
+
+function nextItem(){
+  idx++;
+  if(idx >= queue.length) renderResult(); else renderItem();
+}
+
+function renderResult(){
+  const total = queue.length;
+  const pct = Math.round(score/total*100);
+  let verdict = pct>=90 ? 'Отлично! Пояса и принципы классификации усвоены.' :
+                pct>=70 ? 'Хорошо, но часть поясов стоит повторить.' :
+                pct>=50 ? 'Базовое понимание есть, нужна доработка.' :
+                          'Стоит вернуться к лекции и разобрать пояса заново.';
+  const review = answers.map(a => `
+    <div class="review-item">
+      <span class="${a.ok?'ok-mark':'bad-mark'}">${a.ok?'✓':'✗'}</span>
+      <b>${a.t}</b><br>Пояс: ${a.correct}${a.ok?'':`<br>Ваш выбор: ${a.chosen}`}<br>${a.e}
+    </div>`).join('');
+
+  app.innerHTML = `
+    <span class="badge">РЕЗУЛЬТАТ</span>
+    <h1>Тренажёр завершён</h1>
+    <div class="score">${score} из ${total} (${pct}%)</div>
+    <p class="sub">${verdict}</p>
+    <div class="bar"><i style="width:${pct}%"></i></div>
+    <div class="review">${review}</div>
+    <div class="nav" style="justify-content:center; gap:10px;">
+      <button class="main" onclick="startGame()">Пройти ещё раз</button>
+      <button class="ghost" onclick="startScreen()">В меню</button>
+    </div>
+  `;
+}
+
+startScreen();
+</script>
+</body>
+</html>

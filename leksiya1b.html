@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Сопоставь учёного и вклад</title>
+<style>
+  :root{
+    --bg:#0a1a2b; --card:#102a44; --accent:#2e9cca; --accent2:#f2b134;
+    --ok:#2ecc71; --bad:#e74c3c; --text:#eaf4ff; --muted:#9fb8d4;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; min-height:100vh; font-family:'Segoe UI',Roboto,Arial,sans-serif;
+    background:radial-gradient(circle at 20% 10%, #16395f 0%, var(--bg) 65%);
+    color:var(--text); display:flex; align-items:center; justify-content:center; padding:16px;
+    -webkit-text-size-adjust:100%;
+    touch-action:manipulation;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .wrap{width:100%; max-width:860px;}
+  .card{
+    background:linear-gradient(180deg,#15355a,#0e2238);
+    border:1px solid #24486f; border-radius:18px; padding:24px 22px;
+    box-shadow:0 18px 50px rgba(0,0,0,.5);
+  }
+  h1{font-size:1.4rem; margin:0 0 6px; line-height:1.25;}
+  .sub{color:var(--muted); font-size:.92rem; margin-bottom:16px; line-height:1.45;}
+  .badge{display:inline-block; background:#1d3d63; color:var(--accent2); font-size:.72rem; padding:3px 9px; border-radius:99px; margin-bottom:8px; letter-spacing:.03em;}
+  .bar{height:7px; background:#0a1a2e; border-radius:99px; overflow:hidden; margin-bottom:14px;}
+  .bar > i{display:block; height:100%; width:0; background:linear-gradient(90deg,var(--accent),#5fd0f5); transition:width .3s;}
+  .meta{display:flex; justify-content:space-between; font-size:.82rem; color:var(--muted); margin-bottom:12px; flex-wrap:wrap; gap:6px;}
+
+  .pair-board{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+  .col-title{font-size:.8rem; color:var(--muted); text-align:center; margin-bottom:6px; letter-spacing:.03em;}
+  .names, .facts{display:grid; gap:8px;}
+  .name-btn, .fact-btn{
+    padding:12px 14px; border-radius:12px; border:1px solid #2b527c; cursor:pointer;
+    background:#0d2340; color:var(--text); font-family:inherit; font-size:.92rem;
+    text-align:left; line-height:1.35; transition:.15s; min-height:52px;
+  }
+  .name-btn{font-weight:700; font-size:1rem;}
+  .name-btn:hover:not(:disabled), .fact-btn:hover:not(:disabled){background:#16375c; border-color:var(--accent);}
+  .name-btn:active:not(:disabled), .fact-btn:active:not(:disabled){transform:scale(.99);}
+  .name-btn.selected{border-color:var(--accent2); box-shadow:0 0 0 3px rgba(242,177,52,.22);}
+  .name-btn.matched, .fact-btn.matched{background:rgba(46,204,113,.14); border-color:var(--ok); cursor:default; opacity:.85;}
+  .name-btn.wrong-flash, .fact-btn.wrong-flash{border-color:var(--bad); background:rgba(231,76,60,.16);}
+  .name-btn:disabled, .fact-btn:disabled{cursor:default;}
+
+  .feedback{margin-top:14px; padding:12px 14px; border-radius:11px; font-size:.9rem; line-height:1.5; display:none;}
+  .feedback.show{display:block;}
+  .feedback.good{background:rgba(46,204,113,.12); border-left:4px solid var(--ok);}
+  .feedback.bad{background:rgba(231,76,60,.12); border-left:4px solid var(--bad);}
+  .nav{margin-top:16px; display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap;}
+  button.main{
+    padding:11px 24px; border-radius:11px; border:none; cursor:pointer; font-size:.96rem; font-weight:600;
+    background:linear-gradient(135deg,var(--accent),#1f7fb0); color:#fff; font-family:inherit; transition:.15s;
+  }
+  button.main:hover{filter:brightness(1.12);}
+  button.main:active:not(:disabled){transform:scale(.98);}
+  button.main:disabled{opacity:.4; cursor:not-allowed;}
+  .start-btn{width:100%; margin-top:10px; padding:14px; font-size:1.05rem;}
+  .score{font-size:1.3rem; font-weight:700; color:var(--accent2); margin:8px 0 4px;}
+
+  /* Адаптив под узкие экраны (телефоны) */
+  @media (max-width:520px){
+    body{ padding:12px; }
+    .card{ padding:18px 14px; }
+    h1{ font-size:1.2rem; }
+    .sub{ font-size:.86rem; }
+    .pair-board{ grid-template-columns:1fr; gap:14px; }
+    .name-btn, .fact-btn{ font-size:.93rem; padding:12px 13px; min-height:56px; }
+    .name-btn{ font-size:.98rem; }
+    button.main{ padding:11px 18px; font-size:.93rem; }
+    .nav{ justify-content:stretch; }
+    .nav button.main{ width:100%; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap"><div class="card" id="app"></div></div>
+
+<script>
+/* ============================================================
+   Игра 1: Сопоставь учёного и вклад (по PDF)
+   ============================================================ */
+const PAIRS = [
+  {n:"Аристотель", f:"Написал «Метеорологику» — первую книгу об атмосферных явлениях"},
+  {n:"Леонардо да Винчи", f:"Основатель атмосферной оптики"},
+  {n:"Блез Паскаль", f:"Создатель гидростатики; экспериментально доказал убывание давления с высотой"},
+  {n:"Галилео Галилей", f:"Автор идеи первых метеоприборов: термометра, барометра, дождемера"},
+  {n:"Эванджелисто Торричелли", f:"Вместе с Вивиани реализовал идею барометра в 1643 г. («трубка Торричелли»)"},
+  {n:"Александр фон Гумбольдт", f:"В 1831 г. определил климат через воздействие атмосферы на органы чувств и самочувствие"},
+  {n:"Л.С. Берг", f:"Определил климат как среднее состояние метеорологических явлений, влияющее на жизнь и почвы"},
+  {n:"Э. Мариотт", f:"В «Трактате о движении вод» (1686) изложил инфильтрационную теорию грунтовых вод"}
+];
+
+let names = [], facts = [], selectedName = null, matched = 0, mistakes = 0, locked = false;
+const app = document.getElementById('app');
+
+function shuffle(a){ const r=a.slice(); for(let i=r.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]];} return r; }
+
+function startScreen(){
+  app.innerHTML = `
+    <span class="badge">КЛИМАТОЛОГИЯ • ИСТОРИЯ</span>
+    <h1>Сопоставь учёного и вклад</h1>
+    <p class="sub">Слева — имена учёных, справа — их вклад. Нажмите на имя, затем на соответствующее описание. Ошибки подсчитываются.</p>
+    <button class="main start-btn" onclick="startGame()">Начать</button>
+  `;
+}
+
+function startGame(){
+  names = shuffle(PAIRS.map((p, i) => ({...p, id:i, done:false})));
+  facts = shuffle(PAIRS.map((p, i) => ({...p, id:i, done:false})));
+  selectedName = null; matched = 0; mistakes = 0; locked = false;
+  renderBoard();
+}
+
+function renderBoard(){
+  app.innerHTML = `
+    <span class="badge">СОПОСТАВЛЕНИЕ</span>
+    <div class="bar"><i style="width:${(matched/PAIRS.length)*100}%"></i></div>
+    <div class="meta"><span>Совпадений: ${matched} из ${PAIRS.length}</span><span>Ошибок: ${mistakes}</span></div>
+    <div class="pair-board">
+      <div>
+        <div class="col-title">УЧЁНЫЕ</div>
+        <div class="names" id="names">
+          ${names.map(x => `<button class="name-btn ${x.done?'matched':''}" data-id="${x.id}" ${x.done?'disabled':''} onclick="pickName(${x.id})">${x.n}</button>`).join('')}
+        </div>
+      </div>
+      <div>
+        <div class="col-title">ВКЛАД</div>
+        <div class="facts" id="facts">
+          ${facts.map(x => `<button class="fact-btn ${x.done?'matched':''}" data-id="${x.id}" ${x.done?'disabled':''} onclick="pickFact(${x.id})">${x.f}</button>`).join('')}
+        </div>
+      </div>
+    </div>
+    <div class="feedback" id="fb"></div>
+    <div class="nav"><button class="main" onclick="startScreen()">← В меню</button></div>
+  `;
+  if(selectedName !== null) highlightSelected();
+}
+
+function highlightSelected(){
+  document.querySelectorAll('.name-btn').forEach(b => {
+    if(Number(b.dataset.id) === selectedName) b.classList.add('selected');
+  });
+}
+
+function pickName(id){
+  if(locked) return;
+  selectedName = id;
+  document.querySelectorAll('.name-btn').forEach(b => b.classList.remove('selected'));
+  highlightSelected();
+}
+
+function pickFact(id){
+  if(locked || selectedName === null) return;
+  locked = true;
+  const nameId = selectedName;
+  const nameEl = document.querySelector(`.name-btn[data-id="${nameId}"]`);
+  const factEl = document.querySelector(`.fact-btn[data-id="${id}"]`);
+  const ok = nameId === id;
+
+  if(ok){
+    nameEl.classList.add('matched'); factEl.classList.add('matched');
+    nameEl.disabled = true; factEl.disabled = true;
+    const nObj = names.find(x => x.id === id); const fObj = facts.find(x => x.id === id);
+    nObj.done = true; fObj.done = true;
+    matched++;
+    showFb(true, `<b>Верно!</b> ${nObj.n} — ${fObj.f}.`);
+  } else {
+    mistakes++;
+    nameEl.classList.add('wrong-flash'); factEl.classList.add('wrong-flash');
+    showFb(false, "<b>Неверно.</b> Попробуйте ещё раз.");
+    setTimeout(() => {
+      nameEl.classList.remove('wrong-flash'); factEl.classList.remove('wrong-flash');
+    }, 500);
+  }
+  selectedName = null;
+  setTimeout(() => {
+    locked = false;
+    if(matched === PAIRS.length) renderFinal();
+    else renderBoard();
+  }, ok ? 450 : 550);
+}
+
+function showFb(good, html){
+  const fb = document.getElementById('fb');
+  fb.className = 'feedback show ' + (good ? 'good' : 'bad');
+  fb.innerHTML = html;
+}
+
+function renderFinal(){
+  app.innerHTML = `
+    <span class="badge">РЕЗУЛЬТАТ</span>
+    <h1>Все пары собраны!</h1>
+    <div class="score">Совпадений: ${matched} из ${PAIRS.length}</div>
+    <p class="sub">Ошибок: ${mistakes}. ${mistakes === 0 ? 'Идеально!' : 'Можно переиграть и улучшить результат.'}</p>
+    <div class="bar"><i style="width:100%"></i></div>
+    <div class="nav" style="justify-content:center;">
+      <button class="main" onclick="startGame()">Сыграть ещё раз</button>
+      <button class="main" onclick="startScreen()" style="background:#1d3d63;">В меню</button>
+    </div>
+  `;
+}
+
+startScreen();
+</script>
+</body>
+</html>

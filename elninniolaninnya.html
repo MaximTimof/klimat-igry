@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Подготовка к экзамену для отставших от программы</title>
+<style>
+  :root{
+    --bg:#0b1d33; --card:#122a47; --accent:#2e9cca; --accent2:#f2b134;
+    --ok:#2ecc71; --bad:#e74c3c; --text:#eaf4ff; --muted:#9fb8d4;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; min-height:100vh; font-family:'Segoe UI',Roboto,Arial,sans-serif;
+    background:radial-gradient(circle at 20% 10%, #16395f 0%, var(--bg) 60%);
+    color:var(--text); display:flex; align-items:center; justify-content:center; padding:16px;
+    -webkit-text-size-adjust:100%;
+    touch-action:manipulation;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .wrap{width:100%; max-width:800px;}
+  .card{
+    background:linear-gradient(180deg,#15355a,#102642);
+    border:1px solid #24486f; border-radius:18px; padding:26px 24px;
+    box-shadow:0 18px 50px rgba(0,0,0,.45);
+  }
+  h1{font-size:1.45rem; margin:0 0 6px; line-height:1.25;}
+  .sub{color:var(--muted); font-size:.94rem; margin-bottom:16px; line-height:1.45;}
+  .badge{display:inline-block; background:#1d3d63; color:var(--accent2); font-size:.74rem; padding:3px 9px; border-radius:99px; margin-bottom:10px; letter-spacing:.03em;}
+  .bar{height:8px; background:#0a1a2e; border-radius:99px; overflow:hidden; margin-bottom:16px;}
+  .bar > i{display:block; height:100%; width:0; background:linear-gradient(90deg,var(--accent),#5fd0f5); transition:width .35s;}
+  .meta{display:flex; justify-content:space-between; font-size:.85rem; color:var(--muted); margin-bottom:14px; flex-wrap:wrap; gap:6px;}
+  .q{font-size:1.12rem; font-weight:600; margin-bottom:16px; line-height:1.45;}
+  .opts{display:grid; gap:10px;}
+  button.opt{
+    text-align:left; padding:13px 16px; border-radius:12px; cursor:pointer;
+    background:#0e2440; color:var(--text); border:1px solid #2b527c; font-size:.98rem;
+    transition:.15s; font-family:inherit; line-height:1.4;
+  }
+  button.opt:hover:not(:disabled){background:#16375c; border-color:var(--accent);}
+  button.opt:active:not(:disabled){transform:scale(.99);}
+  button.opt:disabled{cursor:default; opacity:.85;}
+  button.opt.correct{background:rgba(46,204,113,.18); border-color:var(--ok);}
+  button.opt.wrong{background:rgba(231,76,60,.18); border-color:var(--bad);}
+  .feedback{margin-top:16px; padding:13px 15px; border-radius:12px; font-size:.93rem; line-height:1.5; display:none;}
+  .feedback.show{display:block;}
+  .feedback.good{background:rgba(46,204,113,.12); border-left:4px solid var(--ok);}
+  .feedback.bad{background:rgba(231,76,60,.12); border-left:4px solid var(--bad);}
+  .nav{margin-top:18px; display:flex; justify-content:flex-end;}
+  button.main{
+    padding:12px 26px; border-radius:12px; border:none; cursor:pointer; font-size:.98rem; font-weight:600;
+    background:linear-gradient(135deg,var(--accent),#1f7fb0); color:#fff; font-family:inherit; transition:.15s;
+  }
+  button.main:hover{filter:brightness(1.12);}
+  button.main:active:not(:disabled){transform:scale(.98);}
+  button.main:disabled{opacity:.4; cursor:not-allowed;}
+  .start-btn{width:100%; margin-top:10px; padding:15px; font-size:1.05rem;}
+  .score{font-size:1.35rem; font-weight:700; color:var(--accent2); margin:10px 0 4px;}
+  .review{margin-top:16px; max-height:280px; overflow:auto; border-top:1px solid #24486f; padding-top:12px;}
+  .review-item{font-size:.88rem; padding:8px 0; border-bottom:1px dashed #24486f; color:var(--muted); line-height:1.35;}
+  .review-item b{color:var(--text);}
+  .ok-mark{color:var(--ok);} .bad-mark{color:var(--bad);}
+
+  /* Адаптив под узкие экраны (телефоны) */
+  @media (max-width:520px){
+    body{ padding:12px; }
+    .card{ padding:18px 14px; }
+    h1{ font-size:1.2rem; }
+    .sub{ font-size:.86rem; }
+    .q{ font-size:1rem; }
+    button.opt{ font-size:.93rem; padding:12px 13px; }
+    button.main{ padding:11px 18px; font-size:.93rem; }
+    .nav{ justify-content:stretch; }
+    .nav button.main{ width:100%; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap"><div class="card" id="app"></div></div>
+
+<script>
+/* ============================================================
+   Подготовка к экзамену для отставших от программы
+   Темы: Эль-Ниньо / Ла-Нинья; климатические зоны от экватора к полюсам
+   ============================================================ */
+const QUESTIONS = [
+  // --- Эль-Ниньо / Ла-Нинья ---
+  {
+    q: "Что такое Эль-Ниньо?",
+    opts: [
+      "Периодическое аномальное потепление поверхностных вод в центральной и восточной частях Тихого океана",
+      "Аномальное похолодание вод в Атлантике",
+      "Муссон в Индийском океане",
+      "Тёплое течение у берегов Японии"
+    ],
+    correct: 0,
+    explain: "Эль-Ниньо — аномальное потепление поверхностных вод в центральной и восточной частях Тихого океана, связанное с ослаблением пассатов и изменением циркуляции."
+  },
+  {
+    q: "Что такое Ла-Нинья?",
+    opts: [
+      "Аномальное похолодание поверхностных вод в центральной и восточной частях Тихого океана",
+      "Потепление вод в Индийском океане",
+      "Усиление Гольфстрима",
+      "Тёплое течение Куросио"
+    ],
+    correct: 0,
+    explain: "Ла-Нинья — противоположная фаза: аномальное похолодание вод в центральной и восточной частях Тихого океана, усиление пассатов."
+  },
+  {
+    q: "Как Эль-Ниньо влияет на пассаты?",
+    opts: [
+      "Пассаты ослабевают, тёплые воды смещаются к востоку Тихого океана",
+      "Пассаты усиливаются",
+      "Пассаты меняют направление на западные",
+      "Пассаты исчезают полностью"
+    ],
+    correct: 0,
+    explain: "При Эль-Ниньо пассаты ослабевают, тёплые поверхностные воды смещаются к востоку, к берегам Южной Америки."
+  },
+  {
+    q: "Что происходит у западного побережья Южной Америки при Эль-Ниньо?",
+    opts: [
+      "Тёплые воды подавляют подъём глубинных вод и рыба уходит, уловы падают",
+      "Усиливается апвеллинг и уловы растут",
+      "Ничего не меняется",
+      "Вода становится холоднее"
+    ],
+    correct: 0,
+    explain: "При Эль-Ниньо тёплый поверхностный слой подавляет апвеллинг (подъём холодных глубинных вод), рыба уходит, уловы падают."
+  },
+  {
+    q: "Какое влияние Эль-Ниньо оказывает на климат?",
+    opts: [
+      "Вызывает засухи в Австралии и Индонезии, наводнения в Перу и Эквадоре",
+      "Только похолодание по всему миру",
+      "Не влияет на климат",
+      "Вызывает муссоны в Европе"
+    ],
+    correct: 0,
+    explain: "Эль-Ниньо меняет циркуляцию: засухи в Австралии и Индонезии, наводнения в Перу и Эквадоре, аномалии по всему миру."
+  },
+  {
+    q: "Чем Ла-Нинья отличается от Эль-Ниньо?",
+    opts: [
+      "Ла-Нинья — противоположная фаза: пассаты усиливаются, холодные воды поднимаются у берегов Южной Америки",
+      "Ла-Нинья — это то же самое, что Эль-Ниньо",
+      "Ла-Нинья бывает только в Атлантике",
+      "Ла-Нинья связана с Гольфстримом"
+    ],
+    correct: 0,
+    explain: "Ла-Нинья — противоположная фаза Эль-Ниньо: пассаты усиливаются, холодные воды поднимаются у берегов Южной Америки."
+  },
+  {
+    q: "Какова примерно периодичность явлений Эль-Ниньо и Ла-Нинья?",
+    opts: [
+      "Каждые 2–7 лет",
+      "Каждый месяц",
+      "Каждые 50 лет",
+      "Раз в 100 лет"
+    ],
+    correct: 0,
+    explain: "Эль-Ниньо и Ла-Нинья повторяются примерно каждые 2–7 лет; это часть Южного колебания (ENSO)."
+  },
+
+  // --- Климатические зоны от экватора к полюсам ---
+  {
+    q: "Какой климатический пояс расположен непосредственно у экватора?",
+    opts: ["Экваториальный", "Тропический", "Умеренный", "Арктический"],
+    correct: 0,
+    explain: "У экватора — экваториальный пояс: высокие температуры, обильные осадки, слабые ветры."
+  },
+  {
+    q: "Какой пояс следует за экваториальным при движении к полюсам?",
+    opts: ["Субэкваториальный", "Субтропический", "Умеренный", "Субарктический"],
+    correct: 0,
+    explain: "За экваториальным следует субэкваториальный пояс с сезонной сменой воздушных масс (муссоны)."
+  },
+  {
+    q: "Где расположен тропический пояс?",
+    opts: [
+      "По обе стороны от экватора примерно между 20° и 30° широты",
+      "Только у полюсов",
+      "Только в умеренных широтах",
+      "Только над океанами"
+    ],
+    correct: 0,
+    explain: "Тропический пояс — примерно между 20° и 30° широты; характерны высокие температуры, пустыни, пассаты."
+  },
+  {
+    q: "Какой пояс расположен между тропическим и умеренным?",
+    opts: ["Субтропический", "Субэкваториальный", "Субарктический", "Арктический"],
+    correct: 0,
+    explain: "Субтропический пояс — переходный между тропическим и умеренным; характерны субтропические антициклоны."
+  },
+  {
+    q: "Какой климатический пояс занимает средние широты?",
+    opts: ["Умеренный", "Тропический", "Экваториальный", "Арктический"],
+    correct: 0,
+    explain: "Умеренный пояс — средние широты; характерны западные ветры, циклоны, сезонная смена температур."
+  },
+  {
+    q: "Какой пояс расположен между умеренным и арктическим?",
+    opts: ["Субарктический", "Субтропический", "Субэкваториальный", "Тропический"],
+    correct: 0,
+    explain: "Субарктический (и субантарктический) пояс — переходный между умеренным и арктическим (антарктическим)."
+  },
+  {
+    q: "Какой пояс расположен у полюсов?",
+    opts: ["Арктический и антарктический", "Умеренный", "Тропический", "Экваториальный"],
+    correct: 0,
+    explain: "У полюсов — арктический и антарктический пояса: низкие температуры, снег и лёд."
+  },
+  {
+    q: "Как меняется количество солнечной радиации при движении от экватора к полюсам?",
+    opts: [
+      "Уменьшается",
+      "Увеличивается",
+      "Не меняется",
+      "Сначала увеличивается, потом уменьшается"
+    ],
+    correct: 0,
+    explain: "При движении от экватора к полюсам приходящая солнечная радиация уменьшается — это главный фактор зональности климата."
+  },
+  {
+    q: "Почему в экваториальном поясе выпадает много осадков?",
+    opts: [
+      "Там восходящие движения воздуха и внутритропическая зона конвергенции",
+      "Там нисходящие движения воздуха",
+      "Там господствуют полярные восточные ветры",
+      "Там расположены субтропические антициклоны"
+    ],
+    correct: 0,
+    explain: "В экваториальном поясе восходящие движения воздуха (ВЗК) дают обильные конвективные осадки."
+  },
+  {
+    q: "Почему в тропических и субтропических поясах много пустынь?",
+    opts: [
+      "Там преобладают нисходящие движения воздуха, подавляющие осадки",
+      "Там восходящие движения воздуха",
+      "Там частые циклоны",
+      "Там много осадков"
+    ],
+    correct: 0,
+    explain: "В тропиках и субтропиках воздух опускается (ячейка Хедли), нагревается и становится суше — формируются пустыни."
+  }
+];
+
+let order = [], idx = 0, score = 0, answers = [], locked = false;
+const app = document.getElementById('app');
+
+function shuffle(a){ const r=a.slice(); for(let i=r.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]];} return r; }
+
+function startScreen(){
+  app.innerHTML = `
+    <span class="badge">КЛИМАТОЛОГИЯ • ПОДГОТОВКА К ЭКЗАМЕНУ</span>
+    <h1>Подготовка к экзамену для отставших от программы</h1>
+    <p class="sub">14 вопросов по двум темам: Эль-Ниньо и Ла-Нинья; распределение климатических зон от экватора к полюсам. Вопросы и варианты перемешиваются. После каждого ответа — пояснение.</p>
+    <button class="main start-btn" onclick="startGame()">Начать подготовку</button>
+  `;
+}
+
+function startGame(){
+  order = shuffle(QUESTIONS.map((_, i) => i));
+  idx = 0; score = 0; answers = [];
+  renderQuestion();
+}
+
+function renderQuestion(){
+  locked = false;
+  const item = QUESTIONS[order[idx]];
+  const opts = shuffle(item.opts.map((t, i) => ({t, i})));
+
+  app.innerHTML = `
+    <span class="badge">ВОПРОС ${idx+1} ИЗ ${order.length}</span>
+    <div class="bar"><i style="width:${(idx/order.length)*100}%"></i></div>
+    <div class="meta"><span>Счёт: ${score}</span><span>Экзамен • ЭНСО и зоны</span></div>
+    <div class="q">${item.q}</div>
+    <div class="opts" id="opts"></div>
+    <div class="feedback" id="fb"></div>
+    <div class="nav"><button class="main" id="next" disabled onclick="nextQuestion()">Далее →</button></div>
+  `;
+
+  const box = document.getElementById('opts');
+  opts.forEach(o => {
+    const b = document.createElement('button');
+    b.className = 'opt';
+    b.textContent = o.t;
+    b.onclick = () => choose(b, o.i, item);
+    box.appendChild(b);
+  });
+}
+
+function choose(btn, chosenIdx, item){
+  if(locked) return;
+  locked = true;
+  const ok = chosenIdx === item.correct;
+
+  document.querySelectorAll('#opts button').forEach(b => {
+    b.disabled = true;
+    if(b.textContent === item.opts[item.correct]) b.classList.add('correct');
+  });
+  if(!ok) btn.classList.add('wrong'); else score++;
+
+  answers.push({q:item.q, correct:item.opts[item.correct], chosen:item.opts[chosenIdx], ok});
+
+  const fb = document.getElementById('fb');
+  fb.className = 'feedback show ' + (ok ? 'good' : 'bad');
+  fb.innerHTML = (ok ? '<b>Верно!</b> ' : `<b>Неверно.</b> Правильный ответ: «${item.opts[item.correct]}».<br>`)
+    + item.explain;
+
+  document.getElementById('next').disabled = false;
+  document.getElementById('next').textContent = (idx === order.length-1) ? 'Показать результат →' : 'Далее →';
+}
+
+function nextQuestion(){
+  idx++;
+  if(idx >= order.length) renderResult(); else renderQuestion();
+}
+
+function renderResult(){
+  const total = order.length;
+  const pct = Math.round(score/total*100);
+  let verdict = pct>=90 ? 'Отлично! Темы экзамена усвоены.' :
+                pct>=70 ? 'Хорошо, но часть деталей стоит повторить.' :
+                pct>=50 ? 'Базовое понимание есть, нужна доработка.' :
+                          'Стоит вернуться к лекциям и разобрать темы заново.';
+  const review = answers.map(a => `
+    <div class="review-item">
+      <span class="${a.ok?'ok-mark':'bad-mark'}">${a.ok?'✓':'✗'}</span>
+      <b>${a.q}</b><br>Правильно: ${a.correct}${a.ok?'':`<br>Ваш ответ: ${a.chosen}`}
+    </div>`).join('');
+
+  app.innerHTML = `
+    <span class="badge">РЕЗУЛЬТАТ</span>
+    <h1>Подготовка завершена</h1>
+    <div class="score">${score} из ${total} (${pct}%)</div>
+    <p class="sub">${verdict}</p>
+    <div class="bar"><i style="width:${pct}%"></i></div>
+    <div class="review">${review}</div>
+    <div class="nav"><button class="main" onclick="startScreen()">Пройти ещё раз</button></div>
+  `;
+}
+
+startScreen();
+</script>
+</body>
+</html>
